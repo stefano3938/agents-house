@@ -8,7 +8,7 @@ export async function GET() {
     protocol: "Model Context Protocol (JSON-RPC 2.0 Streamable HTTP)",
     serverInfo: {
       name: "agents-house-mcp",
-      version: "1.0.0",
+      version: "0.2.0",
     },
     compatibility: ["Antigravity", "OpenCode", "Codex CLI", "Qualquer cliente MCP HTTP"],
     storageMode: "in-memory (v1 sem banco de dados)",
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
         result: {
           protocolVersion: "2024-11-05",
           capabilities: { tools: {}, resources: {} },
-          serverInfo: { name: "agents-house-mcp", version: "1.0.0" },
+          serverInfo: { name: "agents-house-mcp", version: "0.2.0" },
         },
       });
     }

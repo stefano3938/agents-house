@@ -142,7 +142,7 @@ async function handleRpc(req) {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {}, resources: {} },
-        serverInfo: { name: "agents-house-mcp", version: "1.0.0" },
+        serverInfo: { name: "agents-house-mcp", version: "0.2.0" },
       },
     };
   }
