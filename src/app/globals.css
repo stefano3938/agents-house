@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+:root {
+  /* Warm paper, deep juniper & gold palette inspired by NosytLabs/agent-office */
+  --paper: #faf9f3;
+  --paper-bright: #fffef9;
+  --paper-deep: #f1f2e9;
+  --ink: #18372d;
+  --muted: #526357;
+
+  --green: #245442;
+  --forest: #163b30;
+  --green-hover: #163d2e;
+  --green-soft: #47764f;
+  --green-text: #3a6144;
+
+  --line: #daddce;
+  --line-card: #d5dbcf;
+  --line-soft: #cfd6c7;
+
+  --tint-sage: #ecefdf;
+  --tint-mist: #e4ebe3;
+  --tint-sand: #f1eada;
+  --tint-sand-line: #e0d8c4;
+
+  --gold: #edcb83;
+  --gold-deep: #a16c24;
+  --gold-text: #8a5c16;
+  --gold-halo: rgba(236, 218, 179, 0.65);
+
+  --status-working: #245442;
+  --status-input: #b07419;
+  --status-idle: #6b7d70;
+  --status-error: #a63228;
+
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--gold);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold-deep);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--forest);
+  color: #fffef9;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
+.ah-card {
+  background: var(--paper-bright);
+  border: 1px solid var(--line-card);
+  border-radius: 12px;
+}
+
+.ah-btn-primary {
+  background: var(--green);
+  color: #fffef9;
+  border: 1px solid var(--green);
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 130ms ease, transform 130ms ease, box-shadow 130ms ease;
+}
+
+.ah-btn-primary:hover:not(:disabled) {
+  background: var(--green-hover);
+  transform: translateY(-1px);
+}
+
+.ah-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ah-btn-secondary {
+  background: var(--paper-bright);
+  color: var(--ink);
+  border: 1px solid var(--line-card);
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 130ms ease, border-color 130ms ease;
+}
+
+.ah-btn-secondary:hover:not(:disabled) {
+  background: var(--paper-deep);
+  border-color: var(--green-soft);
+}
+
+.ah-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ah-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--paper-bright);
+  color: var(--ink);
+  border: 1px solid var(--line-card);
+  border-radius: 9px;
+  font-size: 0.95rem;
+}
+
+.ah-input::placeholder {
+  color: #748479;
+}
+
+.ah-badge-halo {
+  box-shadow: 0 0 0 4px var(--gold-halo);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .ah-btn-primary:hover:not(:disabled) {
+    transform: none;
+  }
+}

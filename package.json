@@ -1,0 +1,40 @@
+{
+  "name": "agents-house",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agents House — Ambiente visual interativo para criar, gerenciar e delegar funções a agentes de IA com Drive local (Armário/Guarda-Roupa), Governança Ética e integração MCP/OpenCode/Codex/Antigravity.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "mcp": "node mcp-server/index.mjs"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.129",
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/openai": "^4.0.145",
+    "@ai-sdk/openai-compatible": "^3.0.112",
+    "@vercel/functions": "^4.0.8",
+    "ai": "^7.1.21",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.18",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^4.1.18",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
