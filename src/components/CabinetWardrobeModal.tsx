@@ -65,6 +65,7 @@ export function CabinetWardrobeModal({
   const [wDesc, setWDesc] = useState("");
   const [wContent, setWContent] = useState("");
   const [showNewWardrobe, setShowNewWardrobe] = useState(false);
+  const [extractingUpload, setExtractingUpload] = useState(false);
 
   const folders = ["Todas", ...Array.from(new Set(files.map((f) => f.folder)))];
   const filteredFiles = files.filter((f) => {
@@ -117,67 +118,104 @@ export function CabinetWardrobeModal({
     onNotify(`"${file.name}" salvo no Armário.`);
   }
 
-  const MAX_DOC_CHARS = 24000;
+  const MAX_DOC_CHARS = 120000;
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const uploaded = e.target.files;
     if (!uploaded || uploaded.length === 0) return;
+    setExtractingUpload(true);
     const added: CabinetFile[] = [];
-    const rejected: string[] = [];
+    const errors: string[] = [];
     let truncatedCount = 0;
+    let extractedBinaryCount = 0;
 
-    for (const f of Array.from(uploaded)) {
-      const isTextFile =
-        f.type.startsWith("text/") ||
-        f.type === "application/json" ||
-        /\.(md|markdown|txt|json|csv|tsv|xml|yaml|yml|ts|tsx|js|py|html|css|log)$/i.test(f.name);
+    try {
+      for (const f of Array.from(uploaded)) {
+        const lower = f.name.toLowerCase();
+        const isPdfOrDocx =
+          lower.endsWith(".pdf") ||
+          lower.endsWith(".docx") ||
+          f.type === "application/pdf" ||
+          f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        const isTextFile =
+          f.type.startsWith("text/") ||
+          f.type === "application/json" ||
+          /\.(md|markdown|txt|json|csv|tsv|xml|yaml|yml|ts|tsx|js|jsx|py|html|css|log|sql)$/i.test(f.name);
 
-      if (!isTextFile) {
-        rejected.push(f.name);
-        continue;
+        if (!isPdfOrDocx && !isTextFile) {
+          errors.push(`${f.name} (formato não suportado)`);
+          continue;
+        }
+
+        const now = new Date().toISOString();
+        let content = "";
+        let mimeType = f.type || "text/plain";
+        const tags = ["upload"];
+
+        if (isPdfOrDocx) {
+          const fd = new FormData();
+          fd.append("file", f);
+          const res = await fetch("/api/cabinet/extract", {
+            method: "POST",
+            body: fd,
+          });
+          const data = await res.json().catch(() => ({ ok: false, error: "Erro ao extrair documento." }));
+          if (!res.ok || !data.ok || typeof data.content !== "string") {
+            errors.push(data.error || `Falha ao extrair ${f.name}`);
+            continue;
+          }
+          content = data.content;
+          mimeType = data.mimeType || mimeType;
+          if (data.format) tags.push(String(data.format));
+          if (data.truncated) truncatedCount += 1;
+          extractedBinaryCount += 1;
+        } else {
+          const rawText = await f.text();
+          content = rawText;
+          if (rawText.length > MAX_DOC_CHARS) {
+            content = rawText.slice(0, MAX_DOC_CHARS);
+            truncatedCount += 1;
+          }
+        }
+
+        added.push({
+          id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: f.name,
+          folder: isPdfOrDocx ? "Documentos Extraídos" : "Uploads",
+          kind: "upload",
+          mimeType,
+          sizeBytes: new Blob([content]).size,
+          content,
+          tags,
+          pinnedForContext: true,
+          createdAt: now,
+          updatedAt: now,
+          createdBy: userName,
+        });
       }
 
-      const now = new Date().toISOString();
-      const rawText = await f.text();
-      let content = rawText;
-      if (rawText.length > MAX_DOC_CHARS) {
-        content = rawText.slice(0, MAX_DOC_CHARS);
-        truncatedCount += 1;
+      if (added.length > 0) {
+        onUpdateFiles([...added, ...files]);
+        setEditingFileId(added[0].id);
       }
 
-      added.push({
-        id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name: f.name,
-        folder: "Uploads",
-        kind: "upload",
-        mimeType: f.type || "text/plain",
-        sizeBytes: new Blob([content]).size,
-        content,
-        tags: ["upload"],
-        pinnedForContext: true,
-        createdAt: now,
-        updatedAt: now,
-        createdBy: userName,
-      });
+      if (errors.length > 0) {
+        onNotify(errors[0]);
+      } else if (truncatedCount > 0) {
+        onNotify(
+          `${added.length} arquivo(s) salvo(s) com extração de texto (limite de 120.000 caracteres com indexação inteligente).`
+        );
+      } else if (extractedBinaryCount > 0) {
+        onNotify(
+          `${added.length} documento(s) extraído(s) (PDF/DOCX) e pronto(s) para contexto dos agentes.`
+        );
+      } else if (added.length > 0) {
+        onNotify(`${added.length} arquivo(s) guardado(s) no Armário.`);
+      }
+    } finally {
+      setExtractingUpload(false);
+      e.target.value = "";
     }
-
-    if (added.length > 0) {
-      onUpdateFiles([...added, ...files]);
-      setEditingFileId(added[0].id);
-    }
-
-    if (rejected.length > 0) {
-      onNotify(
-        `Formato binário não suportado (${rejected.join(", ")}). Envie arquivos de texto (.md, .txt, .json, .csv) ou salve o link do Google Drive.`
-      );
-    } else if (truncatedCount > 0) {
-      onNotify(
-        `${added.length} arquivo(s) salvo(s). Conteúdo acima de 24.000 caracteres foi limitado ao teto de contexto.`
-      );
-    } else if (added.length > 0) {
-      onNotify(`${added.length} arquivo(s) de texto guardado(s) no Armário.`);
-    }
-    e.target.value = "";
   }
 
   function togglePin(id: string) {
@@ -299,10 +337,11 @@ export function CabinetWardrobeModal({
                 </button>
                 <button
                   type="button"
+                  disabled={extractingUpload}
                   onClick={() => fileInputRef.current?.click()}
-                  className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
+                  className="ah-btn-secondary !min-h-[34px] !px-3 text-xs disabled:opacity-50"
                 >
-                  <IconUpload size={13} /> Subir arquivo
+                  <IconUpload size={13} /> {extractingUpload ? "Extraindo..." : "Subir PDF / DOCX / TXT"}
                 </button>
                 <button
                   type="button"
@@ -314,7 +353,7 @@ export function CabinetWardrobeModal({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".md,.markdown,.txt,.json,.csv,.tsv,.xml,.yaml,.yml,.ts,.tsx,.js,.py,.html,.css,.log"
+                  accept=".pdf,.docx,.md,.markdown,.txt,.json,.csv,.tsv,.xml,.yaml,.yml,.ts,.tsx,.js,.jsx,.py,.html,.css,.log,.sql"
                   multiple
                   onChange={handleFileUpload}
                   className="hidden"
@@ -467,7 +506,9 @@ export function CabinetWardrobeModal({
                     <div>
                       <h3 className="font-bold text-base">{activeFile.name}</h3>
                       <p className="text-xs" style={{ color: "var(--muted)" }}>
-                        Pasta: <strong>{activeFile.folder}</strong> — Autor: {activeFile.createdBy}
+                        Pasta: <strong>{activeFile.folder}</strong> — Autor: {activeFile.createdBy} —{" "}
+                        {activeFile.content.length.toLocaleString("pt-BR")} caracteres
+                        {activeFile.content.length > 24000 ? " (indexação inteligente ativa)" : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

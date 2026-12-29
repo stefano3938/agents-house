@@ -15,14 +15,7 @@ async function resolveMcpHouse(request: Request) {
     return null;
   }
 
-  const { searchParams } = new URL(request.url);
-  const queryToken = searchParams.get("token");
-  if (queryToken) {
-    const house = await findHouseByMcpToken(queryToken);
-    if (house) return { house, authVia: "query_token" as const };
-    return null;
-  }
-
+  if (authHeader || new URL(request.url).searchParams.has("token")) return null;
   const ctx = await getAuthenticatedContext();
   if (ctx?.house) {
     return { house: ctx.house, authVia: "session" as const };
@@ -235,7 +228,7 @@ export async function GET(request: Request) {
   if (!auth) {
     return NextResponse.json({
       protocol: "Model Context Protocol (JSON-RPC 2.0 Streamable HTTP)",
-      serverInfo: { name: "agents-house-mcp", version: "0.3.1" },
+      serverInfo: { name: "agents-house-mcp", version: "0.5.0" },
       authRequired: true,
       authHeader: "Authorization: Bearer <token-mcp-da-casa>",
       storageMode: "neon-postgres",
@@ -252,7 +245,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     protocol: "Model Context Protocol (JSON-RPC 2.0 Streamable HTTP)",
-    serverInfo: { name: "agents-house-mcp", version: "0.3.1" },
+    serverInfo: { name: "agents-house-mcp", version: "0.5.0" },
     storageMode: "neon-postgres",
     houseName: auth.house.name,
     authenticatedVia: auth.authVia,
@@ -290,7 +283,7 @@ export async function POST(request: Request) {
         result: {
           protocolVersion: "2024-11-05",
           capabilities: { tools: {}, resources: {} },
-          serverInfo: { name: "agents-house-mcp", version: "0.3.1" },
+          serverInfo: { name: "agents-house-mcp", version: "0.5.0" },
         },
       });
     }
@@ -372,7 +365,7 @@ export async function POST(request: Request) {
       {
         jsonrpc: "2.0",
         id: null,
-        error: { code: -32700, message: error instanceof Error ? error.message : "Erro ao processar JSON-RPC MCP." },
+        error: { code: -32700, message: "Não foi possível processar a solicitação MCP." },
       },
       { status: 400 }
     );

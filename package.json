@@ -1,6 +1,6 @@
 {
   "name": "agents-house",
-  "version": "0.3.1",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Agents House — Ambiente web interativo em vermelho e branco para criar, visualizar e delegar tarefas para agentes de IA dentro de uma casa, com banco Neon Postgres, autenticação Better Auth, cofre AES-256-GCM de chaves de API e servidor MCP HTTP.",
@@ -22,10 +22,14 @@
     "ai": "^7.1.21",
     "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
+    "ipaddr.js": "^2.5.0",
+    "mammoth": "^1.13.1",
     "motion": "^15.0.3",
     "next": "^16.5.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "undici": "^7.30.5",
+    "unpdf": "^3.1.1",
     "zod": "^4.3.6"
   },
   "devDependencies": {
@@ -38,6 +42,11 @@
     "postcss": "^8.5.3",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.8.3"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
   },
   "engines": {
     "node": ">=22.0.0"

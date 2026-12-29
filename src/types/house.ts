@@ -139,6 +139,7 @@ export interface TaskRun {
   agentId: string;
   agentName: string;
   chainGroupId?: string;
+  details?: import("@/lib/chain-review").ExecutionDetails;
   status: "running" | "completed" | "error";
   mode: "real" | "simulation";
   provider: AIProviderId;

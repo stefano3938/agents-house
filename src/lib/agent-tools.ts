@@ -1,6 +1,9 @@
 import { tool } from "ai";
+import { briefingUrls, publicResearch, RunFailure, suspectInstructions } from "./run-safety";
+import { isPublicHttpsUrl, publicFetch } from "./public-fetch";
 import { z } from "zod";
 import type { AttachedContextDoc } from "@/lib/ai-runner";
+import { searchDocumentChunks } from "@/lib/cabinet-context";
 
 export interface ResearchSource {
   title: string;
@@ -21,30 +24,6 @@ function recordTool(tracker: AgentToolTracker, name: string, sources: ResearchSo
     if (s.url && !tracker.sources.some((x) => x.url === s.url)) {
       tracker.sources.push(s);
     }
-  }
-}
-
-export function isPublicHttpsUrl(rawUrl: string): boolean {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== "https:") return false;
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === "localhost" ||
-      host === "127.0.0.1" ||
-      host === "::1" ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.") ||
-      host.startsWith("169.254.") ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-      host.endsWith(".local") ||
-      host.endsWith(".internal")
-    ) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
   }
 }
 
@@ -71,9 +50,12 @@ function stripHtmlToText(html: string): string {
 
 export function createHouseAgentTools(
   attachedDocs: AttachedContextDoc[],
-  tracker: AgentToolTracker
+  tracker: AgentToolTracker,
+  prompt: string
 ) {
-  return {
+  const urls = briefingUrls(prompt);
+  const allowResearch = publicResearch(prompt);
+  const tools = {
     search_live_ai_models: tool({
       description:
         "Consulta os catálogos ao vivo de modelos de IA ativos hoje (OpenRouter, Vercel AI Gateway e Hugging Face Trending), retornando nomes, criadores, data de lançamento, janela de contexto, preços por 1M tokens e tags. USE SEMPRE que a tarefa pedir pesquisa, comparação ou recomendação de modelos de IA.",
@@ -209,6 +191,7 @@ export function createHouseAgentTools(
               }))
           : [];
 
+        if (!formattedModels.length && !hfTrending.length) throw new RunFailure("research");
         recordTool(tracker, "search_live_ai_models", [
           { title: "OpenRouter Live Models Catalog", url: "https://openrouter.ai/models", publishedAt: today },
           { title: "Vercel AI Gateway Live Catalog", url: "https://ai-gateway.vercel.sh/v1/models", publishedAt: today },
@@ -237,6 +220,12 @@ export function createHouseAgentTools(
           .describe("Foco opcional: general, news, code ou papers"),
       }),
       execute: async ({ query, focus: rawFocus }) => {
+        if (!allowResearch || suspectInstructions(query)) throw new RunFailure("research");
+        // Only user-supplied search terms may leave the house, never document excerpts.
+        const words = new Set(prompt.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+        query = (query.match(/[\p{L}\p{N}]+/gu) ?? [])
+          .filter((term) => words.has(term.toLowerCase())).join(" ");
+        if (query.length < 2) throw new RunFailure("research");
         const focus = (rawFocus || "general").toLowerCase();
         const today = new Date().toISOString().slice(0, 10);
         const results: Array<{ source: string; title: string; date?: string; snippet: string; url: string }> = [];
@@ -395,7 +384,8 @@ export function createHouseAgentTools(
 
         await Promise.all(tasks);
 
-        const topResults = results.slice(0, 6);
+        const topResults = results.filter((r) => !suspectInstructions(r.title + " " + r.snippet)).slice(0, 6);
+        if (!topResults.length) throw new RunFailure("research");
         recordTool(
           tracker,
           "search_live_web",
@@ -418,54 +408,75 @@ export function createHouseAgentTools(
         url: z.string().url().describe("URL HTTPS pública válida"),
       }),
       execute: async ({ url }) => {
-        if (!isPublicHttpsUrl(url)) {
-          return { error: "Apenas URLs HTTPS públicas são permitidas." };
-        }
+        if (!urls.includes(url) || !isPublicHttpsUrl(url)) throw new RunFailure("address");
+        const res = await publicFetch(url, { signal: AbortSignal.timeout(6000) });
+        if (!res.ok || !res.body) throw new RunFailure("research");
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let raw = "";
         try {
-          const res = await fetch(url, {
-            headers: { "User-Agent": "AgentsHouseResearch/0.3" },
-            signal: AbortSignal.timeout(6000),
-          });
-          if (!res.ok) {
-            return { error: `Página retornou HTTP ${res.status}.` };
+          while (raw.length < 256000) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            raw += decoder.decode(chunk.value, { stream: true });
           }
-          const raw = await res.text();
-          const text = stripHtmlToText(raw).slice(0, 4200);
-          recordTool(tracker, "fetch_public_url", [{ title: url, url }]);
-          return { url, excerpt: text };
-        } catch (err) {
-          return { error: err instanceof Error ? err.message : "Erro ao ler URL." };
+        } finally {
+          await reader.cancel();
         }
+        const text = stripHtmlToText(raw).slice(0, 4200);
+        if (!text) throw new RunFailure("research");
+        if (suspectInstructions(text)) throw new RunFailure("context");
+        recordTool(tracker, "fetch_public_url", [{ title: url, url }]);
+        return { url, excerpt: text };
       },
     }),
 
     search_house_cabinet: tool({
       description:
-        "Consulta os documentos anexados do Armário (Drive da Casa) para cruzar requisitos internos com a pesquisa.",
+        "Busca termos específicos em toda a extensão dos documentos anexados do Armário (inclusive PDFs e DOCX extensos até 120.000 caracteres), retornando os trechos exatos mais relevantes.",
       inputSchema: z.object({
-        keyword: z.string().optional().describe("Palavra-chave opcional para filtrar documentos"),
+        keyword: z.string().optional().describe("Palavra-chave ou regra específica para localizar no Armário"),
       }),
       execute: async ({ keyword }) => {
+        if (!attachedDocs.length) throw new RunFailure("attachment");
         recordTool(tracker, "search_house_cabinet");
-        const q = keyword?.trim().toLowerCase() || "";
-        const matched = q
-          ? attachedDocs.filter(
-              (d) =>
-                d.name.toLowerCase().includes(q) ||
-                d.folder.toLowerCase().includes(q) ||
-                d.content.toLowerCase().includes(q)
-            )
-          : attachedDocs;
+        const q = keyword?.trim() || "";
         return {
           totalAttached: attachedDocs.length,
-          documents: matched.map((d) => ({
-            folder: d.folder,
-            name: d.name,
-            externalUrl: d.externalUrl,
-            content: d.content.slice(0, 3000),
-          })),
+          query: q || "(resumo geral)",
+          documents: attachedDocs.map((d) => {
+            if (!q) {
+              return {
+                folder: d.folder,
+                name: d.name,
+                externalUrl: d.externalUrl,
+                totalChars: d.content.length,
+                matches: [
+                  {
+                    chunkIndex: 1,
+                    totalChunks: 1,
+                    score: 1,
+                    snippet: d.content.slice(0, 2600),
+                  },
+                ],
+              };
+            }
+            const matches = searchDocumentChunks(d.content, q, 3);
+            return {
+              folder: d.folder,
+              name: d.name,
+              externalUrl: d.externalUrl,
+              totalChars: d.content.length,
+              matches,
+            };
+          }),
         };
       },
     }),
+  };
+  return {
+    ...(attachedDocs.length ? { search_house_cabinet: tools.search_house_cabinet } : {}),
+    ...(urls.length ? { fetch_public_url: tools.fetch_public_url } : {}),
+    ...(allowResearch ? { search_live_web: tools.search_live_web, search_live_ai_models: tools.search_live_ai_models } : {}),
   };
 }

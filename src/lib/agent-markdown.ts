@@ -123,8 +123,9 @@ export function parseAgentMarkdown(
 
   // Short display name for house nameplate (first 2 words, <= 20 chars) while full role goes in roleLabel
   const cleanRoleLabel = rawRoleTitle.slice(0, 72) || "Especialista Importado";
+  const explicitName = stripEmojis(frontmatter.agent_name || "").slice(0, 20);
   const words = cleanRoleLabel.split(/\s+/).filter((w) => w && !/^[&\/-]+$/.test(w));
-  let shortName = words.slice(0, 2).join(" ");
+  let shortName = explicitName || words.slice(0, 2).join(" ");
   if (shortName.length > 20) shortName = words[0].slice(0, 20);
   if (!shortName) shortName = "Agente";
 
@@ -171,10 +172,14 @@ export function parseAgentMarkdown(
   // Keep the full rich instruction body (capped safely at MAX_AGENT_INSTRUCTION_CHARS)
   const fullInstruction = (body || normalized).slice(0, MAX_AGENT_INSTRUCTION_CHARS);
 
-  const { role, animalId } = inferRoleAndAnimal(
+  const inferred = inferRoleAndAnimal(
     `${cleanRoleLabel} ${description}`,
     opts?.division
   );
+  const validAnimals = new Set<AnimalAvatarId>(["orca", "raposa", "coruja", "lobo", "gato", "corvo", "urso", "polvo"]);
+  const explicitAnimal = (frontmatter.animal || "").toLowerCase() as AnimalAvatarId;
+  const role = inferred.role;
+  const animalId = validAnimals.has(explicitAnimal) ? explicitAnimal : inferred.animalId;
 
   return {
     name: shortName,
@@ -216,4 +221,46 @@ export function createAgentFromParsedMarkdown(
     },
     createdAt: new Date().toISOString(),
   };
+}
+
+function quoteYaml(val: string): string {
+  const clean = val.replace(/\r?\n/g, " ").replace(/"/g, '\\"').trim();
+  return `"${clean}"`;
+}
+
+/**
+ * Exports any Agents House agent as a portable Markdown file with YAML frontmatter
+ * fully compatible with parseAgentMarkdown() and agency-agents conventions.
+ */
+export function serializeAgentToMarkdown(agent: AgentProfile): string {
+  const skillsYaml = agent.skills.map((s) => quoteYaml(s)).join(", ");
+  const frontmatter = [
+    "---",
+    `name: ${quoteYaml(agent.roleLabel || agent.name)}`,
+    `agent_name: ${quoteYaml(agent.name)}`,
+    `role: ${quoteYaml(agent.role)}`,
+    `animal: ${quoteYaml(agent.animalId)}`,
+    `description: ${quoteYaml(agent.description || agent.roleLabel)}`,
+    `skills: [${skillsYaml}]`,
+    `exported_by: "Agents House"`,
+    `version: "0.5.0"`,
+    "---",
+  ].join("\n");
+
+  const body = (agent.systemPrompt || "").trim();
+  const hasH1 = /^#\s+/m.test(body);
+  const heading = hasH1 ? "" : `# ${agent.name} — ${agent.roleLabel}\n\n`;
+
+  return `${frontmatter}\n\n${heading}${body}\n`;
+}
+
+export function buildAgentMarkdownFilename(agent: AgentProfile): string {
+  const slug = `${agent.name}-${agent.roleLabel}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return `${slug || "agente-house"}.md`;
 }

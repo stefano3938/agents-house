@@ -7,7 +7,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     app: "Agents House",
-    version: "0.3.1",
+    version: "0.5.0",
     database: hasDatabaseConfigured() ? "neon-postgres" : "unconfigured",
     auth: {
       engine: "better-auth",

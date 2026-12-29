@@ -102,7 +102,7 @@ function px(
   s = 2
 ) {
   ctx.fillStyle = color;
-  ctx.fillRect(Math.round(ox + gx * s), Math.round(oy + gy * s), Math.round(gw * s), Math.round(gh * s));
+  ctx.fillRect(Math.round(ox + gx * s), Math.round(oy + gy * s), Math.round((gx + gw) * s) - Math.round(gx * s), Math.round((gy + gh) * s) - Math.round(gy * s));
 }
 
 /** Draws crisp species-specific head (8x7 grid around x: -4..+4, y: -12..-5) */
@@ -262,6 +262,21 @@ function drawSpeciesTail(
     // Tail fluke
     px(ctx, ox, oy, 4, -3 + wag, 4, 2, OUTLINE, s);
     px(ctx, ox, oy, 5, -3 + wag, 2, 1, pal.body, s);
+    px(ctx, ox, oy, 7, -5 + wag, 2, 5, OUTLINE, s);
+  } else if (animalId === "coruja" || animalId === "corvo") {
+    for (const side of [-1, 1]) {
+      const x = side === -1 ? -6 : 3;
+      px(ctx, ox, oy, x, -6 + wag, 3, 6, OUTLINE, s);
+      px(ctx, ox, oy, x + 1, -5 + wag, 1, 4, pal.bodyShade, s);
+    }
+  } else if (animalId === "polvo") {
+    for (const x of [-7, 4]) {
+      px(ctx, ox, oy, x, -2 + wag, 3, 3, OUTLINE, s);
+      px(ctx, ox, oy, x + 1, -2 + wag, 1, 2, pal.body, s);
+    }
+  } else if (animalId === "urso") {
+    px(ctx, ox, oy, 3, -3 + wag, 3, 3, OUTLINE, s);
+    px(ctx, ox, oy, 4, -2 + wag, 1, 1, pal.body, s);
   }
 }
 
@@ -298,7 +313,7 @@ export function drawPixelAnimalCharacter(
   } = params;
 
   const pal = SPECIES_PALETTES[animalId];
-  const s = 2.35; // Crisp RPG character proportion matching Overworld
+  const s = pose === "sleeping" ? 2.5 : 2.75;
   const ox = Math.round(x);
   const oy = Math.round(y);
   const blink = !motionPaused && (tick + animalId.length * 29) % 190 > 182;
@@ -325,6 +340,9 @@ export function drawPixelAnimalCharacter(
     px(ctx, ox, oy + 6 + breathY, -3, -4, 1, 1, pal.belly, s);
     px(ctx, ox, oy + 6 + breathY, 2, -4, 1, 1, pal.belly, s);
 
+    px(ctx, ox, oy, -7, -1, 14, 2, "#fffaf1", s);
+    px(ctx, ox, oy, -7, 1, 14, 3, "#c4252d", s);
+    px(ctx, ox, oy, -6, 2, 12, 1, "#9e1920", s);
     // Rising crisp pixel "Z z" sleep particles
     if (!motionPaused) {
       const zPhase = (tick + animalId.length * 17) % 90;
@@ -369,8 +387,11 @@ export function drawPixelAnimalCharacter(
     drawSpeciesHead(ctx, ox, oy + focusBob, animalId, false, blink, s);
 
     // ACTIVELY TYPING PAWS / FLIPPERS / WINGS / TENTACLES reaching forward onto the desk keyboard!
-    const leftY = typeFrame === 0 ? -7 : -5;
-    const rightY = typeFrame === 0 ? -5 : -7;
+    px(ctx, ox, oy, -7, -4, 14, 3, OUTLINE, s);
+    px(ctx, ox, oy, -6, -4, 12, 2, "#6c737f", s);
+    for (let key = -5; key < 6; key += 2) px(ctx, ox, oy, key, -4, 1, 1, "#cfd7df", s);
+    const leftY = typeFrame === 0 ? -5 : -4;
+    const rightY = typeFrame === 0 ? -4 : -5;
     if (animalId === "polvo") {
       // Octopus uses multiple wriggling tentacles on BOTH sides of the keyboard!
       px(ctx, ox, oy, -6, leftY, 3, 2, OUTLINE, s);
@@ -426,9 +447,12 @@ export function drawPixelAnimalCharacter(
     px(ctx, ox, oy, -5, -4, 4, 1, "#c4252d", s); // crimson dossier header
     // Tiny text lines on the page
     px(ctx, ox, oy, -4, -2, 2, 1, "#4a4444", s);
+    px(ctx, ox, oy, 0, -5, 6, 5, OUTLINE, s);
+    px(ctx, ox, oy, 1, -4, 4, 3, "#f6dfb4", s);
+    px(ctx, ox, oy, 2, -3, 2, 1, "#855231", s);
     // Paw holding the document + right paw turning page
     px(ctx, ox, oy, -2, -3, 2, 2, pal.belly, s);
-    px(ctx, ox, oy, 2, -4 + readNod, 2, 2, pal.belly, s);
+    px(ctx, ox, oy, 4, -3 + readNod, 2, 2, pal.belly, s);
 
     ctx.restore();
     return;
@@ -448,6 +472,7 @@ export function drawPixelAnimalCharacter(
 
     drawSpeciesHead(ctx, ox, oy, animalId, false, blink, s);
 
+    px(ctx, ox, oy, 6, -4 - sipBob, 2, 2, pal.belly, s);
     // Tiny white porcelain coffee mug held in paw with rising steam
     px(ctx, ox, oy, 3, -5 - sipBob, 4, 4, OUTLINE, s);
     px(ctx, ox, oy, 4, -4 - sipBob, 2, 2, "#ffffff", s);

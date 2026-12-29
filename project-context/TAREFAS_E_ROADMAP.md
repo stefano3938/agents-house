@@ -1,39 +1,40 @@
 # Status do Projeto e Tarefas Faltantes até v1.0.0
 
-**Versão atual:** `v0.3.1` (pré-1.0, em desenvolvimento ativo)  
+**Versão atual:** `v0.5.0` (pré-1.0, em desenvolvimento ativo)  
 **Critério para `v1.0.0`:** produto completo, estável e validado pelo autor para acesso aberto de usuários finais.
 
 ---
 
-## Concluído até v0.3.1
-- [x] Estrutura Next.js 16 + React 19 + TypeScript + Tailwind v4 + Motion AI (`motion@15.0.3`) + 12 skills locais.
+## Concluído até v0.4.0
+- [x] Estrutura Next.js 16 + React 19 + TypeScript + Tailwind v4 + Motion AI (`motion@15.0.3`) + **24 skills versionadas** em `.agents/skills/`.
 - [x] Identidade visual arquitetônica em vermelho, branco e grafite (zero emojis, zero `lucide-react`, zero botões pill).
 - [x] Logo PNG com fundo transparente (`public/brand-logo.png`), clicável em todas as telas para retornar à home.
-- [x] Homepage sem scroll vertical inspirada no `halden-stories.html` com casa interativa ao vivo e régua animada de cômodos.
-- [x] Tela de login split 50/50 inspirada no `vertex3d-login.html` com pedestal pixel art ao vivo (sem botão flutuante) e abas **Entrar** / **Criar conta** (Better Auth) + acesso rápido visitante.
-- [x] Casa 16-bit estilo Overworld + 8 agentes animais em pixel art com 5 poses animadas realizando tarefas reais.
-- [x] **Banco de dados Neon Postgres + Drizzle ORM** (`user`, `session`, `account`, `verification`, `houses`, `house_agents`, `provider_keys`, `cabinet_files`, `wardrobe_items`, `task_runs`).
-- [x] **Cofre criptografado de chaves de API (`AES-256-GCM`) + Catálogo Atual (`/api/models`) + Llama no Backend (`backend-llama`):** modelos atualizados ao vivo (Gemini 4 / Helium / 3.8 Flash, GPT-6.3 Astra / 6.2 Sol, Claude 5.6, OpenRouter + `:free`) e motor Meta Llama no backend grátis para usuários (`GROQ_API_KEY` / Cloudflare AI / HF / Deep Infra / Ollama).
-- [x] **Servidor MCP 100% Web persistente (`/api/mcp`)** com Bearer Token revogável por casa (`/api/mcp/token`), pronto para Antigravity, Codex e Cursor, com sincronização automática no canvas.
-- [x] **Remoção do `opencode-local` e ponte stdio local**: produto 100% web com proteção SSRF HTTPS-only.
-- [x] Importador ao vivo de 284 perfis de `msitarzewski/agency-agents` + criação por upload/colagem de `.md` + campo único de instrução ampliado para `48.000` caracteres.
-- [x] Remoção completa de textos/abas de governança, LGPD e PII.
+- [x] Homepage sem scroll vertical (`halden-stories.html`) + Login split 50/50 (`vertex3d-login.html`) com Better Auth (e-mail/senha + **Google OAuth** ativo) e modo visitante.
+- [x] Casa 16-bit estilo Overworld + 8 agentes animais em pixel art reagindo ao vivo às ferramentas e ao streaming.
+- [x] **Neon Postgres + Drizzle ORM** (10 tabelas) + **Cofre AES-256-GCM** + **Catálogo Atual (`/api/models`)** + **Motor Groq gratuito (`backend-llama`)** com failover automático.
+- [x] **Servidor MCP 100% Web persistente (`/api/mcp`)** com Bearer Token revogável (`/api/mcp/token`), sem `opencode-local` e com proteção SSRF.
+- [x] **Importador ao vivo `msitarzewski/agency-agents`** (284 perfis), criação por `.md`, campo único de `48.000` chars e **exportação de qualquer agente para `.md` com frontmatter YAML** (`v0.4.0`).
+- [x] **Streaming SSE em tempo real (`ToolLoopAgent.stream()`)** na delegação com acompanhamento ao vivo de texto e ferramentas no painel e no canvas (`v0.4.0`).
+- [x] **Upload e extração real de `.pdf` e `.docx` no Armário Drive (`POST /api/cabinet/extract`)** via `unpdf` e `mammoth` (até 10 MB / `120.000` chars) com rejeição explícita de binários não suportados (`v0.4.0`).
+- [x] **Indexação inteligente por trechos relevantes (`src/lib/cabinet-context.ts`)**: preservação integral até `24.000` chars e seleção BM25/TF-IDF + busca por chunks até `120.000` chars (`v0.4.0`).
+- [x] **Acessibilidade de modais** (focus-trap `Tab`/`Shift+Tab`, `Escape`, `aria-pressed`, `aria-live="polite"`) e 3 suítes de testes automatizados (E2E + Unitários v0.4.0 + 8/8 QA Real Groq).
 
 ---
 
-## Tarefas Faltantes para Chegar à v1.0.0
+## Fase 2 — v0.5.0 · Casa interativa e cadeias de agentes
 
-### Experiência Interativa da Casa & Pixel Art
-- [ ] **Revisão e refinamento dos sprites dos 8 animais:** validar cada animal (`Orca`, `Raposa`, `Coruja`, `Lobo`, `Gato`, `Corvo`, `Urso`, `Polvo`) em todas as poses e adicionar balão de pensamento durante execução real e micro-diálogos RPG ao clicar nos móveis.
-- [ ] **Movimentação direta (opcional estilo Overworld):** avaliar suporte a clicar em um ponto do chão para mover o agente selecionado ou caminhar com teclado/WASD na casa.
-- [ ] **Suporte visual para 6–8 agentes simultâneos:** garantir espaçamento confortável nas mesas, camas e fila do Armário com a casa cheia (8/8).
+- [x] Revisar os oito animais nas cinco poses e mostrar a atividade ao vivo em balões. Os móveis têm diálogos próprios.
+- [x] Acomodar até oito agentes com camas menores e mesas individuais. Um clique no chão move o agente livre selecionado. Uma tarefa assume a prioridade.
+- [x] Conferir a extensão e os termos obrigatórios de cada entrega intermediária. Exibir consumo e custo estimado por etapa, com subtotal da cadeia. Persistir os resultados no histórico.
+- A verificação é textual. A avaliação semântica por um modelo revisor e a execução paralela de tarefas ficam fora desta versão.
 
-### Agentes, Contexto e Streaming
-- [ ] **Streaming em tempo real nas respostas de IA:** trocar `generateText` por `streamText` na aba **Delegar** para acompanhar a resposta ao vivo enquanto o animal digita na mesa.
-- [ ] **Exportar agente para `.md`:** botão para baixar qualquer agente configurado como arquivo `.md` com frontmatter YAML reutilizável.
-- [ ] **Upload de arquivos grandes / PDF / OAuth Google Drive:** integrar Vercel Blob + extração de texto de PDF/DOCX ou OAuth do Google Drive no Armário Drive.
+## Tarefas pendentes até a v1.0.0
 
-### Polimento, Segurança e Lançamento (`v1.0.0`)
-- [x] **Login com Google (OAuth via Better Auth):** botão "Continuar com Google" integrado ao banco Neon Postgres (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`), além de e-mail/senha e modo visitante.
-- [ ] **Responsividade completa mobile/tablet:** testar e polir home, login split, canvas e modal `agency-agents` em `375px`, `768px` e `1024px`.
-- [ ] **CI automatizado e política de lançamento `v1.0.0`:** adicionar GitHub Actions + revisão final e publicar release `v1.0.0` somente após aprovação final do autor.
+### Fase 3 — `v0.6.0`: Experiência Mobile, Armazenamento Avançado & CI/CD
+- [ ] **Responsividade mobile/tablet aprofundada:** refinar layout do canvas, modais (`Armário Drive` e `agency-agents`) e login split em `375px`, `768px` e `1024px`.
+- [ ] **Vercel Blob / OAuth Google Drive / pgvector opcional:** persistência de binários originais no Vercel Blob, importação autenticada do Google Drive e busca vetorial `pgvector` para bases extensas.
+- [ ] **CI automatizado no GitHub Actions + Playwright:** rodar `typecheck`, `build`, testes automatizados e auditoria de teclado/navegador em todo push/PR.
+- [ ] **Segurança para público aberto:** rate limiting distribuído persistente (Vercel Firewall / Redis / Neon), proteção anti-bot (BotID) nas rotas públicas e gestão de conta (recuperação de senha e exclusão de conta/dados).
+
+### Fase 4 — `v1.0.0`: Release Oficial de Produção
+- [ ] **Auditoria final e lançamento `v1.0.0`:** checklist Lighthouse (Performance + Acessibilidade), revisão de domínio/termos e publicação da tag `v1.0.0` somente após aprovação final do autor.

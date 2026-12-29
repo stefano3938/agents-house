@@ -23,37 +23,31 @@ const HOME_ZONES: Array<{
   id: HomeZoneId;
   label: string;
   statusText: string;
-  dotPos: { left: string; top: string };
 }> = [
   {
     id: "office",
     label: "Estúdio",
     statusText: "Clara e Marina trabalhando nas mesas com monitores ativos.",
-    dotPos: { left: "32%", top: "40%" },
   },
   {
     id: "cabinet",
     label: "Armário Drive",
     statusText: "Marina foi consultar os arquivos e notas guardados no Armário.",
-    dotPos: { left: "79%", top: "74%" },
   },
   {
     id: "wardrobe",
     label: "Guarda-Roupa",
     statusText: "Guarda-Roupa aberto com personas, templates e skills reutilizáveis.",
-    dotPos: { left: "65%", top: "74%" },
   },
   {
     id: "living",
     label: "Sala de Estar",
     statusText: "Lucas passou um café na sala enquanto aguarda o próximo briefing.",
-    dotPos: { left: "26%", top: "74%" },
   },
   {
     id: "bedroom",
     label: "Dormitório",
     statusText: "Agentes sem tarefa ativa descansam no dormitório até a próxima delegação.",
-    dotPos: { left: "80%", top: "40%" },
   },
 ];
 
@@ -269,7 +263,7 @@ export function LandingScreen({ onStart, onGoHome }: LandingScreenProps) {
           </div>
         </motion.section>
 
-        {/* CENTER: Live Interactive Example House with Working Agents + Halden-style crimson hotspots */}
+        {/* CENTER: Live interactive house */}
         <motion.section
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -315,33 +309,6 @@ export function LandingScreen({ onStart, onGoHome }: LandingScreenProps) {
               onNotify={(msg) => setLiveNote(msg)}
             />
 
-            {/* Pulsing Halden-style crimson interactive dots over key house rooms */}
-            {HOME_ZONES.map((z) => {
-              const isSelected = activeZone === z.id;
-              return (
-                <button
-                  key={z.id}
-                  type="button"
-                  onClick={() => activateZone(z.id)}
-                  aria-label={`Interagir com ${z.label}`}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center cursor-pointer"
-                  style={{ left: z.dotPos.left, top: z.dotPos.top }}
-                >
-                  <motion.span
-                    animate={{ scale: isSelected ? [1, 1.55, 1] : [0.85, 1.25, 0.85], opacity: [0.55, 0.15, 0.55] }}
-                    transition={{ duration: 2.1, repeat: Infinity, ease: "easeOut" }}
-                    className="absolute w-7 h-7"
-                    style={{
-                      background: "radial-gradient(circle, rgba(196,37,45,0.45) 0%, rgba(196,37,45,0) 70%)",
-                    }}
-                  />
-                  <span
-                    className="relative w-3 h-3 border border-white"
-                    style={{ background: isSelected ? "var(--brand-red)" : "var(--charcoal)" }}
-                  />
-                </button>
-              );
-            })}
           </div>
 
           {/* Live single-line interaction bar (stays strictly inside 100vh) */}

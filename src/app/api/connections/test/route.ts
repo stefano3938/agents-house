@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { metric } from "@vercel/functions";
 import { z } from "zod";
+import { safeFailure } from "@/lib/run-safety";
 import { isAllowedHttpsEndpoint, runHouseAgent } from "@/lib/ai-runner";
 import { getAuthenticatedContext } from "@/lib/api-auth";
 import { getDecryptedProviderKey } from "@/lib/house-db";
@@ -83,7 +84,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     metric("agents_house.connection.tested", 1, { outcome: "error", provider: providerTag });
-    const message = error instanceof Error ? error.message : "Falha ao validar conexão.";
+    const message = safeFailure(error).message;
     return NextResponse.json({ ok: false, error: message }, { status: 400 });
   }
 }

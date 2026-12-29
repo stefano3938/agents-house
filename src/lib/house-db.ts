@@ -227,6 +227,7 @@ export async function loadFullHouseBundle(userSession: UserSession & { id: strin
     agentId: t.agentId,
     agentName: t.agentName,
     chainGroupId: t.chainGroupId ?? undefined,
+    details: t.details ?? undefined,
     status: t.status as TaskRun["status"],
     mode: t.mode === "real" ? "real" : "simulation",
     provider: t.provider as AIProviderId,

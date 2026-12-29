@@ -1,4 +1,4 @@
-import type { AgentProfile, AnimalAvatarId, FurnitureItem } from "@/types/house";
+import type { AgentProfile, FurnitureItem } from "@/types/house";
 import { drawPixelAnimalCharacter, type PixelAnimalPose } from "./pixel-animals";
 
 export const LOGICAL_W = 960;
@@ -11,6 +11,9 @@ export interface AgentVisualPos {
   targetY: number;
   stepPhase: number;
   facingLeft?: boolean;
+  route: { x: number; y: number }[];
+  manual?: boolean;
+  speed?: number;
 }
 
 export interface PixelSpark {
@@ -22,47 +25,6 @@ export interface PixelSpark {
   maxLife: number;
   size: number;
   color: string;
-}
-
-export function getAgentTargetPosition(
-  agent: AgentProfile,
-  index: number,
-  furniture: FurnitureItem[]
-): { x: number; y: number } {
-  const desks = furniture.filter((f) => f.kind === "desk");
-  const beds = furniture.filter((f) => f.kind === "bed");
-  const cabinets = furniture.filter((f) => f.kind === "cabinet");
-  const sofas = furniture.filter((f) => f.kind === "sofa");
-
-  if (agent.status === "reading_cabinet" && cabinets.length > 0) {
-    const cab = cabinets[0];
-    return {
-      x: cab.x + cab.w / 2 + ((index % 3) - 1) * 26,
-      y: cab.y + cab.h + 26,
-    };
-  }
-  if (agent.status === "working" && desks.length > 0) {
-    const desk =
-      desks.find((d) => d.id === agent.preferredDeskId) ??
-      desks[index % desks.length];
-    // Seated right in the swivel chair at the front-center of the desk so paws reach keyboard!
-    return { x: desk.x + desk.w / 2, y: desk.y + desk.h + 17 };
-  }
-  if (agent.status === "needs_input" && sofas.length > 0) {
-    const sofa = sofas[0];
-    return { x: sofa.x + 42 + (index % 3) * 40, y: sofa.y + sofa.h - 10 };
-  }
-  if (beds.length > 0) {
-    const bed =
-      beds.find((b) => b.id === agent.preferredBedId) ??
-      beds[index % beds.length];
-    // Tucked cozily on the white pillow inside the bed!
-    return {
-      x: bed.x + bed.w / 2,
-      y: bed.y + 24,
-    };
-  }
-  return { x: 180 + index * 70, y: 240 };
 }
 
 function pxRect(
@@ -107,7 +69,7 @@ function drawPixelBush(ctx: CanvasRenderingContext2D, cx: number, cy: number, ra
 }
 
 /** Draw an RPG pixel speech tooltip pill (inspired directly by Overworld's [Work] bubble!) */
-function drawRpgTooltip(
+export function drawRpgTooltip(
   ctx: CanvasRenderingContext2D,
   cx: number,
   topY: number,
@@ -117,9 +79,9 @@ function drawRpgTooltip(
   ctx.save();
   ctx.font = "700 10.5px monospace";
   const tw = ctx.measureText(label).width;
-  const bw = Math.round(tw + 18);
+  const bw = Math.min(320, Math.round(tw + 18));
   const bh = 22;
-  const bx = Math.round(cx - bw / 2);
+  const bx = Math.max(22, Math.min(LOGICAL_W - bw - 22, Math.round(cx - bw / 2)));
   const by = Math.round(topY);
 
   // Drop shadow
@@ -138,7 +100,7 @@ function drawRpgTooltip(
   ctx.fillRect(cx - 3, by + bh - 1, 6, 3);
 
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(label, bx + 9, by + 14);
+  ctx.fillText(label, bx + 9, by + 14, bw - 18);
   ctx.restore();
 }
 
@@ -325,7 +287,7 @@ export function drawHouseBackdrop(
   };
   drawRoomBadge(64, 126, "ESTÚDIO DE TRABALHO");
   drawRoomBadge(624, 126, "DORMITÓRIO");
-  drawRoomBadge(64, 358, "SALA DE ESTAR");
+  drawRoomBadge(40, 362, "SALA");
   drawRoomBadge(556, 354, "GUARDA-ROUPA E ARMÁRIO DRIVE");
 
   // 6. Exterior Front Stone Facade, Welcome Porch, Front Door & Flowering Bushes (Overworld!)
@@ -381,13 +343,13 @@ export function drawStudioFurniture(
     motionPaused: boolean;
     tick: number;
     agents: AgentProfile[];
-    furniture: FurnitureItem[];
+    occupied: boolean;
     cabinetCount: number;
     wardrobeCount: number;
     isHovered: boolean;
   }
 ) {
-  const { motionPaused, tick, agents, furniture, cabinetCount, wardrobeCount, isHovered } = opts;
+  const { motionPaused, tick, agents, cabinetCount, wardrobeCount, isHovered } = opts;
 
   ctx.save();
   // Soft cozy 3/4 RPG cast shadow beneath every piece of furniture
@@ -396,14 +358,7 @@ export function drawStudioFurniture(
 
   switch (item.kind) {
     case "desk": {
-      const desks = furniture.filter((f) => f.kind === "desk");
-      const deskIndex = desks.findIndex((d) => d.id === item.id);
-      const activeAtDesk = agents.some(
-        (a, idx) =>
-          a.status === "working" &&
-          (a.preferredDeskId === item.id ||
-            (!a.preferredDeskId && idx % Math.max(desks.length, 1) === deskIndex))
-      );
+      const activeAtDesk = opts.occupied;
 
       // Rich Overworld Warm Oak Desk (top surface + shaded front apron + side drawers)
       pxRect(ctx, item.x, item.y, item.w, item.h - 14, "#965e36", "#1c120d", 2);
@@ -482,7 +437,7 @@ export function drawStudioFurniture(
       pxRect(ctx, item.x + 6, item.y + 30, item.w - 12, 8, "#ffffff", "#bfb4ae", 1);
       ctx.fillStyle = "#9e1920";
       ctx.fillRect(item.x + 12, item.y + 45, item.w - 24, 4);
-      ctx.fillRect(item.x + 12, item.y + 54, item.w - 24, 4);
+      ctx.fillRect(item.x + 12, item.y + 52, item.w - 24, 3);
       break;
     }
 
@@ -668,34 +623,41 @@ export function drawIllustratedAgentOnFloor(
   ctx: CanvasRenderingContext2D,
   agent: AgentProfile,
   pos: AgentVisualPos,
-  _imageCache: Map<AnimalAvatarId, HTMLImageElement>,
-  opts: { motionPaused: boolean; tick: number; isSelected: boolean; isHovered: boolean }
+  opts: { motionPaused: boolean; tick: number; frames: number; isSelected: boolean; isHovered: boolean }
 ) {
   const { motionPaused, tick, isSelected, isHovered } = opts;
-  const dx = pos.targetX - pos.x;
-  const dy = pos.targetY - pos.y;
-  const dist = Math.hypot(dx, dy);
-
-  let walking = false;
-  if (!motionPaused && dist > 1.8) {
-    const speed = 2.6;
-    pos.x += (dx / dist) * Math.min(speed, dist);
-    pos.y += (dy / dist) * Math.min(speed, dist);
-    pos.stepPhase += 0.28;
-    if (Math.abs(dx) > 0.4) pos.facingLeft = dx < 0;
-    walking = true;
-  } else if (motionPaused) {
+  let distance = opts.frames * (pos.speed ?? 4.8);
+  if (motionPaused) {
     pos.x = pos.targetX;
     pos.y = pos.targetY;
+    pos.route.length = 0;
   }
-
+  while (distance > 0 && pos.route.length) {
+    const target = pos.route[0];
+    const dx = target.x - pos.x;
+    const dy = target.y - pos.y;
+    const remaining = Math.hypot(dx, dy);
+    if (Math.abs(dx) > 0.4) pos.facingLeft = dx < 0;
+    if (remaining <= distance) {
+      pos.x = target.x;
+      pos.y = target.y;
+      pos.route.shift();
+      distance -= remaining;
+    } else {
+      pos.x += dx / remaining * distance;
+      pos.y += dy / remaining * distance;
+      distance = 0;
+    }
+  }
+  const walking = pos.route.length > 0;
+  if (walking) pos.stepPhase += 0.32 * opts.frames;
   const pose: PixelAnimalPose = walking
     ? "walking"
     : agent.status === "working"
       ? "working"
       : agent.status === "reading_cabinet"
         ? "reading_cabinet"
-        : agent.status === "needs_input"
+        : pos.manual || agent.status === "needs_input"
           ? "waiting"
           : "sleeping";
 
@@ -714,17 +676,18 @@ export function drawIllustratedAgentOnFloor(
   });
 
   // Floating retro RPG speech tooltip when awaiting input or hovered!
-  if (agent.status === "needs_input" && !walking) {
+  if (agent.status === "needs_input" && !walking && !isHovered) {
     const bounce = motionPaused ? 0 : Math.round(Math.sin(tick * 0.14) * 3);
-    drawRpgTooltip(ctx, pos.x, pos.y - 54 + bounce, "!", "#c4252d");
+    drawRpgTooltip(ctx, pos.x + 27, pos.y - 41 + bounce, "!", "#c4252d");
   } else if (isHovered) {
-    drawRpgTooltip(ctx, pos.x, pos.y - 54, `${agent.name} · ${agent.roleLabel}`, "#1c1514");
+    drawRpgTooltip(ctx, pos.x, pos.y - 68, `${agent.name} · ${agent.roleLabel}`, "#1c1514");
   }
 
   // Crisp Compact Dark Studio Nameplate beneath the animal
   const statusLabel =
     walking
       ? "Caminhando"
+      : pos.manual ? "Em pausa"
       : agent.status === "reading_cabinet"
         ? "Lendo Drive"
         : agent.status === "working"
@@ -746,13 +709,14 @@ export function drawIllustratedAgentOnFloor(
 
   ctx.save();
   ctx.translate(Math.round(pos.x), Math.round(pos.y));
-  const plateY = pose === "sleeping" ? 20 : 12;
+  const plateY = pose === "sleeping" ? 26 : 12;
 
   ctx.font = "700 10px system-ui, sans-serif";
-  const nameW = ctx.measureText(agent.name).width;
+  const shortName = agent.name.length > 10 ? agent.name.slice(0, 9) + "…" : agent.name;
+  const nameW = ctx.measureText(shortName).width;
   ctx.font = "600 9px monospace";
   const stW = ctx.measureText(statusLabel).width;
-  const cardW = Math.max(70, Math.max(nameW, stW) + 14);
+  const cardW = pose === "sleeping" ? 62 : 74;
 
   pxRect(
     ctx,
@@ -766,10 +730,10 @@ export function drawIllustratedAgentOnFloor(
   );
   ctx.fillStyle = "#ffffff";
   ctx.font = "700 10px system-ui, sans-serif";
-  ctx.fillText(agent.name, -nameW / 2, plateY + 10);
+  ctx.fillText(shortName, -Math.min(nameW, cardW - 8) / 2, plateY + 10, cardW - 8);
 
   ctx.fillStyle = statusColor;
   ctx.font = "600 9px monospace";
-  ctx.fillText(statusLabel, -stW / 2, plateY + 20);
+  ctx.fillText(statusLabel, -Math.min(stW, cardW - 6) / 2, plateY + 20, cardW - 6);
   ctx.restore();
 }

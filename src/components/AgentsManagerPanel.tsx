@@ -10,8 +10,10 @@ import {
 } from "@/lib/house-presets";
 import {
   MAX_AGENT_INSTRUCTION_CHARS,
+  buildAgentMarkdownFilename,
   createAgentFromParsedMarkdown,
   parseAgentMarkdown,
+  serializeAgentToMarkdown,
   type ParsedMarkdownAgent,
 } from "@/lib/agent-markdown";
 import { AgencyImportModal } from "./AgencyImportModal";
@@ -76,6 +78,22 @@ export function AgentsManagerPanel({
     onAddAgent(created);
     onSelectAgent(created.id);
     onNotify(`${created.name} importado com sucesso para a casa.`);
+  }
+
+  function handleExportSelectedMd() {
+    if (!selected) return;
+    const md = serializeAgentToMarkdown(selected);
+    const filename = buildAgentMarkdownFilename(selected);
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    onNotify(`Perfil de ${selected.name} exportado como "${filename}".`);
   }
 
   async function handleLoadMdIntoSelected(e: React.ChangeEvent<HTMLInputElement>) {
@@ -207,16 +225,26 @@ export function AgentsManagerPanel({
               />
               <h3 className="font-bold text-sm truncate">Perfil de {selected.name}</h3>
             </div>
-            <button
-              type="button"
-              disabled={agents.length <= 1}
-              onClick={() => onRemoveAgent(selected.id)}
-              className="p-2 border cursor-pointer disabled:opacity-40 shrink-0"
-              style={{ borderColor: "var(--line-strong)", color: "var(--brand-red)" }}
-              aria-label={`Remover ${selected.name}`}
-            >
-              <IconTrash size={14} />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleExportSelectedMd}
+                className="ah-btn-secondary !min-h-[32px] !px-2.5 text-xs"
+                aria-label={`Exportar ${selected.name} em Markdown`}
+              >
+                <IconDownload size={13} /> Exportar .md
+              </button>
+              <button
+                type="button"
+                disabled={agents.length <= 1}
+                onClick={() => onRemoveAgent(selected.id)}
+                className="p-2 border cursor-pointer disabled:opacity-40 shrink-0"
+                style={{ borderColor: "var(--line-strong)", color: "var(--brand-red)" }}
+                aria-label={`Remover ${selected.name}`}
+              >
+                <IconTrash size={14} />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 border text-center" style={{ borderColor: "var(--line)" }}>

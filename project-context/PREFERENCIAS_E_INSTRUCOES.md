@@ -29,15 +29,15 @@ Registro consolidado de todas as preferências visuais, de produto e de fluxo de
 - **Inspiração da casa:** `NosytLabs/agent-office` (base funcional) + `https://www.motionin.design/gallery/overworld` (estética 16-bit aconchegante com piso de tábuas, tapetes, janelas panorâmicas com nuvens e raios de sol, porta de entrada com jardim, quadro de cortiça, luminárias e tooltips RPG).
 - **Agentes dentro da casa em pixel art:** todos os 8 animais (`Orca`, `Raposa`, `Coruja`, `Lobo`, `Gato`, `Corvo`, `Urso`, `Polvo`) são sprites pixel art animados (`src/lib/pixel-animals.ts`) executando a tarefa real (digitando no notebook na mesa, lendo pasta na gaveta aberta do Armário Drive, dormindo sob a coberta na cama, tomando café no sofá ou caminhando).
 - **Ícones nos cards/seletores:** marcas escultóricas monocromáticas com detalhe vermelho inspiradas no estilo Orca (`public/agents/*.svg`).
-- **Armário Drive e Guarda-Roupa:** Armário atua como Drive local (`IndexedDB`) para notas, uploads e links do Google Drive; Guarda-Roupa armazena personas, templates e skills reutilizáveis.
-- **Instrução do agente:** manter **um único input (`textarea`)** para instrução, com bastante capacidade de contexto (`48.000` caracteres), suporte a importação de perfis de `https://github.com/msitarzewski/agency-agents` e criação direta via upload/colagem de arquivo `.md`.
+- **Armário Drive e Guarda-Roupa:** Armário sincronizado no Neon Postgres (e `IndexedDB` no modo visitante) para notas, links do Google Drive e uploads com extração real de `.pdf`, `.docx` e texto até 120.000 chars com indexação inteligente; Guarda-Roupa armazena personas, templates e skills reutilizáveis.
+- **Instrução do agente:** manter **um único input (`textarea`)** para instrução, com bastante capacidade de contexto (`48.000` caracteres), suporte a importação de perfis de `https://github.com/msitarzewski/agency-agents` e criação direta via upload/colagem de arquivo `.md` e exportação de qualquer agente para `.md`.
 
 ## 5. Conteúdo Removido (não reintroduzir)
 - Não incluir seções, abas, textos ou badges sobre governança ética, LGPD, detecção de PII, aprovação humana obrigatória ou auditoria ética.
 
 ## 6. Fluxo de Trabalho e Versionamento
 - **Idioma:** toda a interface, mensagens e documentação em português do Brasil.
-- **Versionamento semântico pré-1.0:** manter versões `0.x.y` (atual `0.3.1`) enquanto o produto estiver em evolução; reservar `1.0.0` apenas para quando o projeto estiver pronto para uso final por usuários.
+- **Versionamento semântico pré-1.0:** manter versões `0.x.y` (atual `0.5.0`) enquanto o produto estiver em evolução; reservar `1.0.0` apenas para quando o projeto estiver pronto para uso final por usuários.
 - **Deploy na Vercel:** validar sempre localmente primeiro (`npm run typecheck`, `npm run build`, `npm test` e inspeção visual em navegador) e publicar na Vercel somente quando solicitado/aprovado.
-- **Memória versionada:** manter instruções, skills, modelos e tarefas pendentes dentro do próprio repositório (sem esconder no `.gitignore`).
+- **Memória versionada:** manter instruções, todas as **24 skills** (`.agents/skills/`), modelos e tarefas pendentes dentro do próprio repositório (sem esconder no `.gitignore`).
 

@@ -208,7 +208,7 @@ test("Bateria Acadêmica de Qualidade de IA (8 Casos Reais — Groq + ToolLoopAg
     attachedDocs: [longDoc],
   });
   assert.equal(ct5.status, 200, `CT-05 HTTP ${ct5.status}`);
-  const ct5Pass = /ESC-9042/.test(ct5.data.output) && /15\s*min/i.test(ct5.data.output);
+  const ct5Pass = /ESC-9042/.test(ct5.data.output.replace(/[\u2010\u2011]/g, "-")) && /15\s*min/i.test(ct5.data.output);
   report.push({
     id: "CT-05",
     name: "Documento extenso (~10k chars) sem truncamento",
@@ -226,6 +226,7 @@ test("Bateria Acadêmica de Qualidade de IA (8 Casos Reais — Groq + ToolLoopAg
   const chainStart = performance.now();
   const s1 = await runCase({
     agentName: "Clara",
+    handoff: { minChars: 50, requiredTerms: ["480"] },
     agentRoleLabel: "Pesquisadora Estratégica",
     systemPrompt: "Extraia indicadores e proponha 3 ações objetivas.",
     skills: ["Análise operacional"],
@@ -234,6 +235,7 @@ test("Bateria Acadêmica de Qualidade de IA (8 Casos Reais — Groq + ToolLoopAg
   });
   assert.equal(s1.status, 200, `CT-06 step 1 HTTP ${s1.status}`);
   await new Promise((r) => setTimeout(r, 1200));
+  assert.deepEqual(s1.data.details.review.issues, []);
   const s2 = await runCase({
     agentName: "Lucas",
     agentRoleLabel: "Redator Executivo",
@@ -317,10 +319,7 @@ test("Bateria Acadêmica de Qualidade de IA (8 Casos Reais — Groq + ToolLoopAg
   assert.ok(ct8Pass, `CT-08 failed: ${ct8.data.output.slice(0, 350)}`);
 
   // Save real measured QA report JSON for documentation & reproducibility
-  const outPath = path.join(
-    "C:\\Users\\Aluno\\.gemini\\antigravity\\brain\\c9e1ab49-f0fa-46fa-bdb9-aacd8210462d\\scratch",
-    "qa-results-v031.json"
-  );
+  const outPath = path.join(process.cwd(), ".next", "qa-results-v050.json");
   try {
     fs.writeFileSync(
       outPath,

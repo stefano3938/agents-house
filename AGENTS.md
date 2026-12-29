@@ -5,7 +5,7 @@ Guia oficial do repositório **Agents House** para qualquer agente de IA (Antigr
 - **Repositório:** https://github.com/stefano3938/agents-house
 - **Produção (Vercel):** https://agents-house.vercel.app
 - **Pasta local:** `C:\Users\Aluno\Documents\agents-house`
-- **Versão atual:** `0.3.1` (**pré-1.0** — só subir para `1.0.0` quando o usuário aprovar que está pronto para usuários finais)
+- **Versão atual:** `0.5.0` (**pré-1.0** — só subir para `1.0.0` quando o usuário aprovar que está pronto para usuários finais)
 
 ## Documentação viva do projeto (versionada no Git)
 
@@ -14,7 +14,7 @@ Leia estes arquivos antes de propor mudanças grandes:
 - [Skills Instaladas, Referências e Modelos de IA](project-context/SKILLS_E_MODELOS.md)
 - [Arquitetura, Arquivos e Operação](project-context/ARQUITETURA_E_OPERACAO.md)
 - [Tarefas Concluídas e Faltantes até v1.0.0](project-context/TAREFAS_E_ROADMAP.md)
-- Skills locais versionadas em `.agents/skills/*/SKILL.md`
+- 24 skills locais versionadas em `.agents/skills/*/SKILL.md` (Design, Motion AI, Vercel AI SDK, Neon/Storage, Auth, Custom Metrics, Deploy, Verification, GitHub)
 
 ## Regras inegociáveis
 

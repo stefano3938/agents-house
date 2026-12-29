@@ -81,6 +81,10 @@ export function loadHouseState(): HouseState {
     const raw = window.localStorage.getItem(HOUSE_STORAGE_KEY);
     if (!raw) return createInitialHouseState();
     const parsed = JSON.parse(raw) as Partial<HouseState>;
+    if (parsed.providers?.apiKeys && Object.keys(parsed.providers.apiKeys).length) {
+      parsed.providers.apiKeys = {};
+      window.localStorage.setItem(HOUSE_STORAGE_KEY, JSON.stringify(parsed));
+    }
     const base = createInitialHouseState();
     return {
       ...base,
@@ -88,7 +92,7 @@ export function loadHouseState(): HouseState {
       providers: {
         ...base.providers,
         ...(parsed.providers ?? {}),
-        apiKeys: { ...(parsed.providers?.apiKeys ?? {}) },
+        apiKeys: {},
         models: {
           "backend-llama": normalizeModelForProvider("backend-llama", parsed.providers?.models?.["backend-llama"]),
           simulation: normalizeModelForProvider("simulation", parsed.providers?.models?.simulation),
@@ -108,7 +112,8 @@ export function loadHouseState(): HouseState {
 export function saveHouseState(state: HouseState): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(HOUSE_STORAGE_KEY, JSON.stringify(state));
+    const providers = { ...state.providers, apiKeys: {} };
+    window.localStorage.setItem(HOUSE_STORAGE_KEY, JSON.stringify({ ...state, providers, mcp: undefined }));
   } catch {}
 }
 

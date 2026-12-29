@@ -269,16 +269,6 @@ export function LoginScreen({
             <span className="font-bold text-lg tracking-tight">Agents House</span>
           </button>
 
-          <span
-            className="font-mono text-[11px] px-2.5 py-1 border"
-            style={{
-              borderColor: "var(--line-strong)",
-              background: "var(--surface-page)",
-              color: "var(--muted)",
-            }}
-          >
-            Português · v0.3
-          </span>
         </header>
 
         <div className="flex-1 flex items-center justify-center py-4">

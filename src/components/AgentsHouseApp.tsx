@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { runErrors } from "@/lib/run-safety";
+import type { HandoffRules } from "@/lib/chain-review";
 import { MotionConfig } from "motion/react";
 import type {
   AIProviderId,
@@ -47,7 +49,7 @@ import { LoginScreen } from "./LoginScreen";
 import { HouseSetupWizard } from "./HouseSetupWizard";
 import { HouseCanvas } from "./HouseCanvas";
 import { CabinetWardrobeModal } from "./CabinetWardrobeModal";
-import { TaskDelegationPanel } from "./TaskDelegationPanel";
+import { TaskDelegationPanel, type StreamingTaskState } from "./TaskDelegationPanel";
 import { AgentsManagerPanel } from "./AgentsManagerPanel";
 import { IntegrationsPanel } from "./IntegrationsPanel";
 import {
@@ -57,7 +59,6 @@ import {
   IconDelegate,
   IconLogout,
   IconPlug,
-  IconWizard,
 } from "./HouseIcons";
 
 type ViewScreen = "home" | "login" | "wizard" | "house";
@@ -78,6 +79,7 @@ export function AgentsHouseApp() {
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [storageModal, setStorageModal] = useState<"closed" | "cabinet" | "wardrobe">("closed");
   const [isRunningTask, setIsRunningTask] = useState(false);
+  const [streamingRun, setStreamingRun] = useState<StreamingTaskState | null>(null);
   const [toast, setToast] = useState<string>("");
 
   const providerSyncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,11 +128,16 @@ export function AgentsHouseApp() {
   // Background MCP sync polling in cloud mode so external MCP tool calls reflect live on canvas
   useEffect(() => {
     if (!isCloudMode || screen !== "house" || isRunningTask) return;
+    let cancelled = false;
     const interval = setInterval(async () => {
       const fresh = await fetchCloudHouse();
-      if (!fresh) return;
+      if (cancelled || !fresh) return;
       setHouse((prev) => ({
         ...fresh.house,
+        tasks: [
+          ...prev.tasks.filter((t) => t.status === "error" && !fresh.house.tasks.some((r) => r.id === t.id)),
+          ...fresh.house.tasks,
+        ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 40),
         mcp: {
           hasToken: fresh.house.mcp?.hasToken ?? prev.mcp?.hasToken ?? true,
           tokenHint: fresh.house.mcp?.tokenHint ?? prev.mcp?.tokenHint ?? null,
@@ -140,7 +147,7 @@ export function AgentsHouseApp() {
       setCabinet(fresh.cabinet);
       setWardrobe(fresh.wardrobe);
     }, 8000);
-    return () => clearInterval(interval);
+    return () => { cancelled = true; clearInterval(interval); };
   }, [isCloudMode, screen, isRunningTask]);
 
   function notify(msg: string) {
@@ -299,6 +306,7 @@ export function AgentsHouseApp() {
     fileIds: string[];
     chainGroupId?: string;
     previousAgentOutput?: string;
+    handoff?: HandoffRules;
   }): Promise<TaskRun> {
     const { agent, title, prompt, fileIds, chainGroupId, previousAgentOutput } = params;
     const docs = cabinet
@@ -335,7 +343,20 @@ export function AgentsHouseApp() {
     const provider = agent.providerOverride ?? house.providers.defaultProvider;
     const model = agent.modelOverride ?? house.providers.models[provider];
 
+    setStreamingRun({
+      agentId: agent.id,
+      agentName: agent.name,
+      title,
+      provider,
+      model,
+      statusText: "Conectando ao modelo...",
+      activeTool: null,
+      toolsUsed: [],
+      text: "",
+    });
+
     const res = await fetch("/api/agents/run", {
+      signal: AbortSignal.timeout(180000),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -354,14 +375,144 @@ export function AgentsHouseApp() {
         customBaseUrl: house.providers.customBaseUrl,
         attachedDocs: docs,
         previousAgentOutput,
+        handoff: params.handoff,
+        stream: true,
       }),
-    });
+    }).catch(() => Response.json({ ok: false, error: "Não foi possível conectar ao servidor. Confira sua conexão e tente novamente." }, { status: 503 }));
 
-    const data = await res.json();
+    let data: {
+      ok?: boolean;
+      error?: string;
+      taskId?: string;
+      mode?: "real" | "simulation";
+      provider?: AIProviderId;
+      model?: string;
+      output?: string;
+      tokensReported?: number | null;
+      details?: TaskRun["details"];
+      latencyMs?: number | null;
+      toolsUsed?: string[];
+      sources?: Array<{ title: string; url: string; publishedAt?: string }>;
+    } = {};
+
+    const contentType = res.headers.get("content-type") || "";
+    if (res.ok && contentType.includes("text/event-stream") && res.body) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      const TOOL_ACTIONS: Record<string, string> = {
+        search_live_ai_models: "Pesquisando modelos de IA ao vivo",
+        search_live_web: "Pesquisando fontes na web",
+        fetch_public_url: "Lendo referência externa",
+        search_house_cabinet: "Consultando trechos no Armário",
+      };
+
+      let writing = false;
+      const processFrame = (frame: string) => {
+        const line = frame
+          .split("\n")
+          .map((l) => l.trim())
+          .find((l) => l.startsWith("data:"));
+        if (!line) return;
+        let ev: Record<string, unknown>;
+        try {
+          ev = JSON.parse(line.slice(5).trim()) as Record<string, unknown>;
+        } catch {
+          return;
+        }
+
+        if (ev.type === "status") {
+          setStreamingRun((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  statusText: String(ev.message || prev.statusText),
+                  model: typeof ev.model === "string" ? ev.model : prev.model,
+                }
+              : prev
+          );
+        } else if (ev.type === "tool_start" && typeof ev.toolName === "string") {
+          writing = false;
+          const toolName = ev.toolName;
+          setStreamingRun((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  activeTool: toolName,
+                  toolsUsed: prev.toolsUsed.includes(toolName)
+                    ? prev.toolsUsed
+                    : [...prev.toolsUsed, toolName],
+                }
+              : prev
+          );
+          setHouse((prev) => ({
+            ...prev,
+            agents: prev.agents.map((a) =>
+              a.id === agent.id
+                ? {
+                    ...a,
+                    status: toolName === "search_house_cabinet" ? "reading_cabinet" : "working",
+                    currentAction: TOOL_ACTIONS[toolName] || `Executando ${toolName}`,
+                  }
+                : a
+            ),
+          }));
+        } else if (ev.type === "tool_end") {
+          setStreamingRun((prev) => (prev ? { ...prev, activeTool: null, statusText: "Redigindo resposta..." } : prev));
+          setHouse((prev) => ({
+            ...prev,
+            agents: prev.agents.map((a) => a.id === agent.id
+              ? { ...a, status: "working", currentAction: "Analisando o resultado" } : a),
+          }));
+        } else if (ev.type === "text_delta" && typeof ev.delta === "string") {
+          const delta = ev.delta;
+          setStreamingRun((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  activeTool: null,
+                  statusText: "Transmitindo resposta ao vivo...",
+                  text: prev.text + delta,
+                }
+              : prev
+          );
+          if (writing) return;
+          writing = true;
+          setHouse((prev) => ({
+            ...prev,
+            agents: prev.agents.map((a) =>
+              a.id === agent.id
+                ? { ...a, status: "working", currentAction: `Redigindo: ${title}` }
+                : a
+            ),
+          }));
+        } else if (ev.type === "done") {
+          data = ev as typeof data;
+        } else if (ev.type === "error") {
+          data = { ok: false, error: String(ev.error || "Erro durante o streaming.") };
+        }
+      };
+
+      while (true) {
+        const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }));
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+        for (const frame of parts) {
+          processFrame(frame);
+        }
+      }
+      if (buffer.trim()) processFrame(buffer);
+    } else {
+      data = await res.json().catch(() => ({ ok: false, error: "Resposta inválida do servidor." }));
+    }
+
+    setStreamingRun(null);
     const now = new Date().toISOString();
 
-    if (!res.ok || !data.ok) {
-      const errMsg = data.error || "Erro ao executar agente.";
+    if (!res.ok || !data.ok || !data.output?.trim() || /^no output generated/i.test(data.output.trim())) {
+      const errMsg = data.error || (data.ok ? runErrors.empty : "Conexão interrompida. Confira o histórico antes de tentar novamente.");
       const failedRun: TaskRun = {
         id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
         title,
@@ -399,12 +550,13 @@ export function AgentsHouseApp() {
       agentName: agent.name,
       chainGroupId,
       status: "completed",
-      mode: data.mode,
-      provider: data.provider,
-      model: data.model,
+      mode: data.mode ?? (provider === "simulation" ? "simulation" : "real"),
+      provider: data.provider ?? provider,
+      model: data.model ?? model,
       attachedFileIds: fileIds,
-      output: data.output,
+      output: data.output ?? "",
       tokensReported: data.tokensReported ?? null,
+      details: data.details,
       latencyMs: data.latencyMs ?? null,
       toolsUsed: Array.isArray(data.toolsUsed) ? data.toolsUsed : [],
       sources: Array.isArray(data.sources) ? data.sources : [],
@@ -421,11 +573,11 @@ export function AgentsHouseApp() {
               ...a,
               status: "idle",
               currentAction: "Entrega concluída",
-              lastOutput: data.output,
+              lastOutput: data.output ?? "",
               stats: {
                 tasksRun: a.stats.tasksRun + 1,
                 tokensReported:
-                  data.tokensReported !== null
+                  typeof data.tokensReported === "number"
                     ? (a.stats.tokensReported ?? 0) + data.tokensReported
                     : a.stats.tokensReported,
                 lastLatencyMs: data.latencyMs ?? null,
@@ -456,7 +608,7 @@ export function AgentsHouseApp() {
         fileIds: params.fileIds,
       });
       if (run.status === "error") {
-        notify(`Erro em ${agent.name}: ${run.errorMessage}`);
+        if (activeTab !== "delegate") notify("Confira o erro na aba Delegar.");
         return false;
       }
       notify(`${agent.name} finalizou "${params.title}".`);
@@ -468,6 +620,7 @@ export function AgentsHouseApp() {
 
   async function handleDelegateChain(params: {
     agentIds: string[];
+    rules: HandoffRules;
     title: string;
     prompt: string;
     fileIds: string[];
@@ -475,12 +628,11 @@ export function AgentsHouseApp() {
     const groupId = `chain-${Date.now()}`;
     setIsRunningTask(true);
     let previousOutput = "";
-    let failed = false;
-    let completedSteps = 0;
     try {
       for (let i = 0; i < params.agentIds.length; i++) {
         const agent = house.agents.find((a) => a.id === params.agentIds[i]);
-        if (!agent) continue;
+        if (!agent) return false;
+        const intermediate = i < params.agentIds.length - 1;
         setSelectedAgentId(agent.id);
         const run = await executeForAgent({
           agent,
@@ -488,27 +640,29 @@ export function AgentsHouseApp() {
           prompt: params.prompt,
           fileIds: params.fileIds,
           chainGroupId: groupId,
+          handoff: intermediate ? params.rules : undefined,
           previousAgentOutput: previousOutput || undefined,
         });
         if (run.status === "error") {
-          failed = true;
-          notify(`Cadeia interrompida na etapa ${i + 1} (${agent.name}): ${run.errorMessage}`);
-          break;
+          if (activeTab !== "delegate") notify("Cadeia interrompida. Confira a aba Delegar.");
+          return false;
         }
-        completedSteps += 1;
+        if (intermediate && run.details?.review?.issues.length !== 0) {
+          const reason = run.details?.review?.issues[0] ?? "Verificação indisponível.";
+          notify(`Cadeia interrompida na etapa ${i + 1} (${agent.name}). ${reason}`);
+          return false;
+        }
         previousOutput = run.output;
       }
-      if (!failed && completedSteps > 0) {
-        notify(`Cadeia multi-agente "${params.title}" concluída (${completedSteps} etapas).`);
-        return true;
-      }
-      return false;
+      notify(`Cadeia multi-agente "${params.title}" concluída (${params.agentIds.length} etapas).`);
+      return true;
     } finally {
       setIsRunningTask(false);
     }
   }
 
   function handleSaveOutputToCabinet(task: TaskRun) {
+    if (task.status !== "completed" || !task.output.trim()) return;
     const now = new Date().toISOString();
     const safeName = `${task.agentName}_${task.title}`
       .replace(/[^a-zA-Z0-9À-ÿ_-]+/g, "_")
@@ -672,14 +826,6 @@ export function AgentsHouseApp() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setScreen("wizard")}
-                  className="ah-btn-secondary !min-h-[36px] !px-3 text-xs"
-                >
-                  <IconWizard size={15} />
-                  Equipe
-                </button>
-                <button
-                  type="button"
                   onClick={handleLogout}
                   className="ah-btn-secondary !min-h-[36px] !px-3 text-xs"
                 >
@@ -694,13 +840,14 @@ export function AgentsHouseApp() {
             id="main-content"
             className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
           >
-            <section className="lg:col-span-7" aria-label="Planta interativa da casa">
+            <section className="lg:col-span-7 lg:sticky lg:top-4" aria-label="Planta interativa da casa">
               <HouseCanvas
                 houseName={house.houseName}
                 pauseMotion={house.pauseMotion}
                 furniture={house.furniture}
                 agents={house.agents}
                 selectedAgentId={selectedAgentId}
+                live={streamingRun}
                 cabinetCount={cabinet.length}
                 wardrobeCount={wardrobe.length}
                 onSelectAgent={(id) => {
@@ -757,7 +904,7 @@ export function AgentsHouseApp() {
                 })}
               </div>
 
-              {activeTab === "delegate" && (
+              <div hidden={activeTab !== "delegate"}>
                 <TaskDelegationPanel
                   agents={house.agents}
                   selectedAgentId={selectedAgentId}
@@ -766,12 +913,13 @@ export function AgentsHouseApp() {
                   tasks={house.tasks}
                   providers={house.providers}
                   isRunning={isRunningTask}
+                  streamingRun={streamingRun}
                   onDelegateSingle={handleDelegateSingle}
                   onDelegateChain={handleDelegateChain}
                   onSaveOutputToCabinet={handleSaveOutputToCabinet}
                   onNotify={notify}
                 />
-              )}
+              </div>
 
               {activeTab === "agents" && (
                 <AgentsManagerPanel

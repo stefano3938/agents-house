@@ -167,6 +167,7 @@ export const taskRuns = pgTable("task_runs", {
   title: text("title").notNull(),
   prompt: text("prompt").notNull(),
   chainGroupId: text("chain_group_id"),
+  details: jsonb("execution_details").$type<import("@/lib/chain-review").ExecutionDetails>(),
   status: text("status").notNull().default("completed"),
   mode: text("mode").notNull().default("simulation"),
   provider: text("provider").notNull().default("simulation"),
