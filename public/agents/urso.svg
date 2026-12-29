@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <rect width="160" height="160" fill="#FFFFFF"/>
+  <rect x="6" y="6" width="148" height="148" fill="#FAF6F5" stroke="#E5DDDC" stroke-width="2"/>
+  <path d="M22 154 C24 120 48 110 80 110 C112 110 136 120 138 154 Z" fill="#FFFFFF" stroke="#1A1616" stroke-width="3"/>
+  <path d="M56 111 L80 130 L104 111" fill="none" stroke="#C4252D" stroke-width="4"/>
+  <!-- Bear Ears -->
+  <circle cx="44" cy="46" r="15" fill="#7D4E34" stroke="#1A1616" stroke-width="3"/>
+  <circle cx="44" cy="46" r="8" fill="#D9B89C"/>
+  <circle cx="116" cy="46" r="15" fill="#7D4E34" stroke="#1A1616" stroke-width="3"/>
+  <circle cx="116" cy="46" r="8" fill="#D9B89C"/>
+  <!-- Bear Head -->
+  <circle cx="80" cy="78" r="42" fill="#8C593C" stroke="#1A1616" stroke-width="3"/>
+  <!-- Muzzle -->
+  <ellipse cx="80" cy="91" rx="22" ry="17" fill="#E6C9B0" stroke="#1A1616" stroke-width="2.4"/>
+  <!-- Eyes & Brows -->
+  <line x1="53" y1="62" x2="67" y2="62" stroke="#1A1616" stroke-width="2.6"/>
+  <line x1="93" y1="62" x2="107" y2="62" stroke="#1A1616" stroke-width="2.6"/>
+  <circle cx="60" cy="71" r="4.2" fill="#1A1616"/>
+  <circle cx="61.5" cy="69.5" r="1.4" fill="#FFFFFF"/>
+  <circle cx="100" cy="71" r="4.2" fill="#1A1616"/>
+  <circle cx="101.5" cy="69.5" r="1.4" fill="#FFFFFF"/>
+  <!-- Nose -->
+  <ellipse cx="80" cy="86" rx="8.5" ry="6" fill="#1A1616"/>
+  <path d="M72 98 Q80 103 88 98" fill="none" stroke="#1A1616" stroke-width="2.3"/>
+  <rect x="44" y="132" width="16" height="8" fill="#C4252D"/>
+</svg>

@@ -1,16 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  Archive,
-  Home,
-  KeyRound,
-  LogOut,
-  PlayCircle,
-  Settings2,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
 import type {
   AgentProfile,
   AuditEntry,
@@ -21,8 +11,9 @@ import type {
   WardrobeItem,
 } from "@/types/house";
 import {
-  HOUSE_LAYOUTS,
   ROLE_TEMPLATES,
+  SIGNATURE_HOUSE_FURNITURE,
+  SIGNATURE_HOUSE_ROOMS,
   createAgentFromTemplate,
   createInitialHouseState,
 } from "@/lib/house-presets";
@@ -36,6 +27,7 @@ import {
   saveHouseState,
   saveWardrobeItems,
 } from "@/lib/storage";
+import { LandingScreen } from "./LandingScreen";
 import { LoginScreen } from "./LoginScreen";
 import { HouseSetupWizard } from "./HouseSetupWizard";
 import { HouseCanvas } from "./HouseCanvas";
@@ -44,6 +36,16 @@ import { TaskDelegationPanel } from "./TaskDelegationPanel";
 import { AgentsManagerPanel } from "./AgentsManagerPanel";
 import { IntegrationsPanel } from "./IntegrationsPanel";
 import { GovernancePanel } from "./GovernancePanel";
+import {
+  BrandHouseMark,
+  IconAgents,
+  IconCabinet,
+  IconDelegate,
+  IconLogout,
+  IconPlug,
+  IconShield,
+  IconWizard,
+} from "./HouseIcons";
 
 type SideTab = "delegate" | "agents" | "integrations" | "governance";
 
@@ -53,6 +55,7 @@ function sleep(ms: number) {
 
 export function AgentsHouseApp() {
   const [hydrated, setHydrated] = useState(false);
+  const [enteredLogin, setEnteredLogin] = useState(false);
   const [house, setHouse] = useState<HouseState>(() => createInitialHouseState());
   const [cabinet, setCabinet] = useState<CabinetFile[]>([]);
   const [wardrobe, setWardrobe] = useState<WardrobeItem[]>([]);
@@ -110,19 +113,17 @@ export function AgentsHouseApp() {
 
   function handleLogin(session: UserSession, quickDemo: boolean) {
     if (quickDemo) {
-      const layout = HOUSE_LAYOUTS.studio;
       const demoAgents = [
-        createAgentFromTemplate(ROLE_TEMPLATES[0], 0, layout.furniture),
-        createAgentFromTemplate(ROLE_TEMPLATES[1], 1, layout.furniture),
-        createAgentFromTemplate(ROLE_TEMPLATES[4], 2, layout.furniture),
+        createAgentFromTemplate(ROLE_TEMPLATES[0], 0, SIGNATURE_HOUSE_FURNITURE),
+        createAgentFromTemplate(ROLE_TEMPLATES[1], 1, SIGNATURE_HOUSE_FURNITURE),
+        createAgentFromTemplate(ROLE_TEMPLATES[4], 2, SIGNATURE_HOUSE_FURNITURE),
       ];
       setHouse((prev) => ({
         ...prev,
         user: session,
         houseName: `Casa de ${session.organization}`,
-        layoutId: "studio",
-        rooms: layout.rooms.map((r) => ({ ...r })),
-        furniture: layout.furniture.map((f) => ({ ...f })),
+        rooms: SIGNATURE_HOUSE_ROOMS.map((r) => ({ ...r })),
+        furniture: SIGNATURE_HOUSE_FURNITURE.map((f) => ({ ...f })),
         agents: demoAgents,
         setupComplete: true,
         auditLog: [
@@ -132,13 +133,13 @@ export function AgentsHouseApp() {
             category: "auth",
             severity: "info",
             actor: session.name,
-            summary: "Sessão local iniciada em Modo Demonstração (3 agentes configurados).",
+            summary: "Sessão local iniciada em demonstração com 3 agentes.",
           },
           ...prev.auditLog,
         ],
       }));
       setSelectedAgentId(demoAgents[0].id);
-      notify("Casa Demonstração pronta! Delegue uma tarefa ou abra o Armário.");
+      notify("Casa aberta com 3 agentes ilustrados prontos para trabalho.");
       return;
     }
 
@@ -162,7 +163,7 @@ export function AgentsHouseApp() {
   function handleUpdateCabinet(next: CabinetFile[]) {
     setCabinet(next);
     void saveCabinetFiles(next);
-    appendAudit("cabinet", `Armário atualizado (${next.length} documentos no Drive local).`);
+    appendAudit("cabinet", `Armário atualizado (${next.length} documentos).`);
   }
 
   function handleUpdateWardrobe(next: WardrobeItem[]) {
@@ -176,9 +177,6 @@ export function AgentsHouseApp() {
       ...prev,
       agents: prev.agents.map((a) => {
         if (a.id !== agentId) return a;
-        if (item.category === "outfit" && item.outfitPalette) {
-          return { ...a, avatar: item.outfitPalette };
-        }
         return {
           ...a,
           systemPrompt: `${a.systemPrompt}\n\n[${item.name}]: ${item.content}`,
@@ -186,8 +184,8 @@ export function AgentsHouseApp() {
         };
       }),
     }));
-    notify(`"${item.name}" aplicado ao agente!`);
-    appendAudit("cabinet", `Item "${item.name}" do Guarda-Roupa aplicado a um agente.`);
+    notify(`"${item.name}" aplicado ao agente.`);
+    appendAudit("cabinet", `Item "${item.name}" do Guarda-Roupa aplicado.`);
   }
 
   async function executeForAgent(params: {
@@ -208,7 +206,6 @@ export function AgentsHouseApp() {
         externalUrl: f.externalUrl,
       }));
 
-    // Step 1: Walk to Cabinet if docs are attached
     if (docs.length > 0) {
       setHouse((prev) => ({
         ...prev,
@@ -221,7 +218,6 @@ export function AgentsHouseApp() {
       await sleep(house.pauseMotion ? 120 : 850);
     }
 
-    // Step 2: Walk to Desk & work
     setHouse((prev) => ({
       ...prev,
       agents: prev.agents.map((a) =>
@@ -290,7 +286,7 @@ export function AgentsHouseApp() {
         tasks: [failedRun, ...prev.tasks].slice(0, 40),
         agents: prev.agents.map((a) =>
           a.id === agent.id
-            ? { ...a, status: "error", currentAction: "Erro na última execução" }
+            ? { ...a, status: "error", currentAction: "Erro na execução" }
             : a
         ),
       }));
@@ -330,7 +326,7 @@ export function AgentsHouseApp() {
               status: needsApproval ? "needs_input" : "idle",
               currentAction: needsApproval
                 ? "Aguardando aprovação na sala"
-                : "Entrega concluída · descansando",
+                : "Entrega concluída",
               lastOutput: data.output,
               stats: {
                 tasksRun: a.stats.tasksRun + 1,
@@ -348,7 +344,7 @@ export function AgentsHouseApp() {
     if (data.governance?.hasPii) {
       appendAudit(
         "governance",
-        `PII detectado em tarefa para ${agent.name} (anonimização: ${data.governance.redactedApplied ? "aplicada" : "alerta apenas"}).`,
+        `PII detectado em tarefa para ${agent.name} (anonimização: ${data.governance.redactedApplied ? "aplicada" : "alerta"}).`,
         "warning"
       );
     }
@@ -376,7 +372,7 @@ export function AgentsHouseApp() {
       notify(
         run.status === "error"
           ? `Erro em ${agent.name}: ${run.errorMessage}`
-          : `${agent.name} finalizou "${params.title}"!`
+          : `${agent.name} finalizou "${params.title}".`
       );
     } finally {
       setIsRunningTask(false);
@@ -411,7 +407,7 @@ export function AgentsHouseApp() {
         }
         previousOutput = run.output;
       }
-      notify(`Cadeia multi-agente "${params.title}" finalizada!`);
+      notify(`Cadeia multi-agente "${params.title}" finalizada.`);
     } finally {
       setIsRunningTask(false);
     }
@@ -427,12 +423,12 @@ export function AgentsHouseApp() {
       ),
       agents: prev.agents.map((a) =>
         a.id === task.agentId
-          ? { ...a, status: "idle", currentAction: "Aprovado · descansando" }
+          ? { ...a, status: "idle", currentAction: "Aprovado e descansando" }
           : a
       ),
     }));
     appendAudit("governance", `Aprovação humana concedida para "${task.title}".`);
-    notify("Entrega aprovada! O agente voltou para descansar.");
+    notify("Entrega aprovada.");
   }
 
   function handleSaveOutputToCabinet(task: TaskRun) {
@@ -455,7 +451,7 @@ export function AgentsHouseApp() {
       createdBy: task.agentName,
     };
     handleUpdateCabinet([file, ...cabinet]);
-    notify(`Entrega salva no Armário em Entregas/${file.name}!`);
+    notify(`Entrega salva em Entregas/${file.name}.`);
   }
 
   function handleExportBackup() {
@@ -467,28 +463,38 @@ export function AgentsHouseApp() {
     a.download = `agents-house-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    notify("Backup completo (sem chaves de API) exportado em JSON.");
+    notify("Backup completo exportado em JSON.");
   }
 
   function handleLogout() {
     clearHouseState();
     setHouse(createInitialHouseState());
     setSelectedAgentId(null);
+    setEnteredLogin(false);
     notify("Sessão local encerrada.");
   }
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--paper)" }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--surface-page)" }}>
         <p className="text-sm font-medium" style={{ color: "var(--muted)" }}>
-          Abrindo a Agents House...
+          Carregando Agents House...
         </p>
       </div>
     );
   }
 
+  if (!house.user && !enteredLogin) {
+    return <LandingScreen onStart={() => setEnteredLogin(true)} />;
+  }
+
   if (!house.user) {
-    return <LoginScreen onLogin={handleLogin} />;
+    return (
+      <LoginScreen
+        onLogin={handleLogin}
+        onBackToLanding={() => setEnteredLogin(false)}
+      />
+    );
   }
 
   if (!house.setupComplete) {
@@ -497,14 +503,11 @@ export function AgentsHouseApp() {
         user={house.user}
         onBackToLogin={() => setHouse((prev) => ({ ...prev, user: null }))}
         onComplete={(cfg) => {
-          const layout = HOUSE_LAYOUTS[cfg.layoutId];
           setHouse((prev) => ({
             ...prev,
             houseName: cfg.houseName,
-            layoutId: cfg.layoutId,
-            theme: cfg.theme,
-            rooms: layout.rooms.map((r) => ({ ...r })),
-            furniture: layout.furniture.map((f) => ({ ...f })),
+            rooms: SIGNATURE_HOUSE_ROOMS.map((r) => ({ ...r })),
+            furniture: SIGNATURE_HOUSE_FURNITURE.map((f) => ({ ...f })),
             agents: cfg.agents,
             providers: cfg.providers,
             setupComplete: true,
@@ -512,9 +515,9 @@ export function AgentsHouseApp() {
           if (cfg.agents[0]) setSelectedAgentId(cfg.agents[0].id);
           appendAudit(
             "auth",
-            `Casa "${cfg.houseName}" criada (${cfg.layoutId}) com ${cfg.agents.length} agente(s).`
+            `Casa "${cfg.houseName}" criada com ${cfg.agents.length} agente(s).`
           );
-          notify(`Bem-vindo(a) à ${cfg.houseName}!`);
+          notify(`${cfg.houseName} aberta.`);
         }}
       />
     );
@@ -527,54 +530,60 @@ export function AgentsHouseApp() {
   const idleCount = house.agents.length - workingCount - inputCount;
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "var(--paper)" }}>
-      {/* Top workspace navigation */}
+    <div className="min-h-screen flex flex-col" style={{ background: "var(--surface-page)" }}>
       <header
         className="w-full border-b px-4 sm:px-6 py-3"
-        style={{ borderColor: "var(--line)", background: "var(--paper-bright)" }}
+        style={{ borderColor: "var(--line)", background: "var(--white)" }}
       >
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center"
-              style={{ background: "var(--green)", color: "#fffef9" }}
-              aria-hidden="true"
+              className="w-9 h-9 flex items-center justify-center border"
+              style={{
+                background: "var(--brand-red)",
+                borderColor: "var(--charcoal)",
+                color: "var(--white)",
+              }}
             >
-              <Home className="w-5 h-5" />
+              <BrandHouseMark size={20} />
             </div>
             <div>
               <h1 className="font-bold text-base leading-tight">{house.houseName}</h1>
               <p className="text-xs" style={{ color: "var(--muted)" }}>
-                {house.user.name} · {house.user.organization}
+                {house.user.name} — {house.user.organization}
               </p>
             </div>
           </div>
 
-          {/* Honest status counters */}
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums">
-            <span
-              className="px-2.5 py-1 rounded-full border inline-flex items-center gap-1.5"
-              style={{ background: "var(--tint-sage)", borderColor: "var(--line-card)" }}
+          {/* Structured architectural status ledger (zero rounded pills!) */}
+          <div
+            className="flex items-stretch border text-xs font-semibold tabular-nums bg-white"
+            style={{ borderColor: "var(--line-strong)" }}
+          >
+            <div
+              className="px-3 py-1.5 border-r flex items-center gap-2"
+              style={{ borderColor: "var(--line)" }}
             >
-              <span className="w-2 h-2 rounded-full" style={{ background: "var(--status-working)" }} />
-              Trabalhando: {workingCount}
-            </span>
-            <span
-              className={`px-2.5 py-1 rounded-full border inline-flex items-center gap-1.5 ${
-                inputCount > 0 ? "ah-badge-halo" : ""
-              }`}
-              style={{ background: "var(--tint-sand)", borderColor: "var(--tint-sand-line)" }}
+              <span className="w-2 h-2" style={{ background: "var(--status-working)" }} />
+              <span>Trabalhando</span>
+              <strong>{workingCount}</strong>
+            </div>
+            <div
+              className="px-3 py-1.5 border-r flex items-center gap-2"
+              style={{
+                borderColor: "var(--line)",
+                background: inputCount > 0 ? "var(--amber-tint)" : "var(--white)",
+              }}
             >
-              <span className="w-2 h-2 rounded-full" style={{ background: "var(--status-input)" }} />
-              Aguardando: {inputCount}
-            </span>
-            <span
-              className="px-2.5 py-1 rounded-full border inline-flex items-center gap-1.5"
-              style={{ background: "var(--paper)", borderColor: "var(--line-card)" }}
-            >
-              <span className="w-2 h-2 rounded-full" style={{ background: "var(--status-idle)" }} />
-              Descansando: {idleCount}
-            </span>
+              <span className="w-2 h-2" style={{ background: "var(--status-input)" }} />
+              <span>Aguardando</span>
+              <strong>{inputCount}</strong>
+            </div>
+            <div className="px-3 py-1.5 flex items-center gap-2">
+              <span className="w-2 h-2" style={{ background: "var(--status-idle)" }} />
+              <span>Descansando</span>
+              <strong>{idleCount}</strong>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -583,44 +592,37 @@ export function AgentsHouseApp() {
               onClick={() => setStorageModal("cabinet")}
               className="ah-btn-secondary !min-h-[36px] !px-3 text-xs"
             >
-              <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+              <IconCabinet size={15} />
               Drive da Casa
             </button>
             <button
               type="button"
               onClick={() => setHouse((prev) => ({ ...prev, setupComplete: false }))}
               className="ah-btn-secondary !min-h-[36px] !px-3 text-xs"
-              title="Reconfigurar planta e equipe"
             >
-              <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
-              Assistente
+              <IconWizard size={15} />
+              Equipe
             </button>
             <button
               type="button"
               onClick={handleLogout}
               className="ah-btn-secondary !min-h-[36px] !px-3 text-xs"
-              title="Sair e limpar sessão local"
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <IconLogout size={15} />
               Sair
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Workspace */}
       <main
         id="main-content"
         className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
       >
-        {/* Left: Interactive 2D House */}
-        <section className="lg:col-span-7 space-y-3" aria-label="Planta interativa da casa">
+        <section className="lg:col-span-7" aria-label="Planta interativa da casa">
           <HouseCanvas
             houseName={house.houseName}
-            theme={house.theme}
-            lightsOn={house.lightsOn}
             pauseMotion={house.pauseMotion}
-            rooms={house.rooms}
             furniture={house.furniture}
             agents={house.agents}
             selectedAgentId={selectedAgentId}
@@ -633,43 +635,28 @@ export function AgentsHouseApp() {
             }}
             onOpenCabinet={() => setStorageModal("cabinet")}
             onOpenWardrobe={() => setStorageModal("wardrobe")}
-            onOpenTasks={() => setActiveTab("delegate")}
-            onToggleLights={() => {
-              setHouse((prev) => ({ ...prev, lightsOn: !prev.lightsOn }));
-              notify(house.lightsOn ? "Luzes em modo aconchego noturno." : "Luzes da casa acesas.");
-            }}
             onToggleMotion={() =>
               setHouse((prev) => ({ ...prev, pauseMotion: !prev.pauseMotion }))
-            }
-            onToggleTheme={() =>
-              setHouse((prev) => ({
-                ...prev,
-                theme: prev.theme === "oak" ? "slate" : "oak",
-              }))
-            }
-            onFurnitureChange={(next) =>
-              setHouse((prev) => ({ ...prev, furniture: next }))
             }
             onNotify={notify}
           />
         </section>
 
-        {/* Right: Operational Tabs */}
         <aside className="lg:col-span-5 space-y-3" aria-label="Painel de controle da casa">
           <div
             role="tablist"
             aria-label="Seções do painel"
-            className="grid grid-cols-4 gap-1.5 p-1.5 rounded-xl border"
-            style={{ background: "var(--paper-deep)", borderColor: "var(--line)" }}
+            className="grid grid-cols-4 border bg-white"
+            style={{ borderColor: "var(--line-strong)" }}
           >
             {(
               [
-                { id: "delegate", label: "Delegar", Icon: PlayCircle },
-                { id: "agents", label: "Agentes", Icon: Users },
-                { id: "integrations", label: "APIs / MCP", Icon: KeyRound },
-                { id: "governance", label: "Ética", Icon: ShieldCheck },
+                { id: "delegate", label: "Delegar", Icon: IconDelegate },
+                { id: "agents", label: "Agentes", Icon: IconAgents },
+                { id: "integrations", label: "APIs / MCP", Icon: IconPlug },
+                { id: "governance", label: "Ética", Icon: IconShield },
               ] as const
-            ).map(({ id, label, Icon }) => {
+            ).map(({ id, label, Icon }, idx) => {
               const active = activeTab === id;
               return (
                 <button
@@ -678,13 +665,16 @@ export function AgentsHouseApp() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(id)}
-                  className="py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className={`py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                    idx < 3 ? "border-r" : ""
+                  }`}
                   style={{
-                    background: active ? "var(--green)" : "transparent",
-                    color: active ? "#fffef9" : "var(--ink)",
+                    borderColor: "var(--line)",
+                    background: active ? "var(--brand-red)" : "var(--white)",
+                    color: active ? "var(--white)" : "var(--ink)",
                   }}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <Icon size={15} />
                   <span className="truncate">{label}</span>
                 </button>
               );
@@ -722,7 +712,7 @@ export function AgentsHouseApp() {
               }
               onAddAgent={(agent) => {
                 setHouse((prev) => ({ ...prev, agents: [...prev.agents, agent] }));
-                appendAudit("task", `Novo agente adicionado à casa: ${agent.name} (${agent.roleLabel}).`);
+                appendAudit("task", `Novo agente adicionado: ${agent.name} (${agent.roleLabel}).`);
               }}
               onRemoveAgent={(id) => {
                 setHouse((prev) => ({
@@ -760,7 +750,6 @@ export function AgentsHouseApp() {
         </aside>
       </main>
 
-      {/* Cabinet & Wardrobe Modal */}
       {storageModal !== "closed" && (
         <CabinetWardrobeModal
           mode={storageModal}
@@ -777,16 +766,16 @@ export function AgentsHouseApp() {
         />
       )}
 
-      {/* Accessible Live Toast */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 right-4 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold border max-w-sm"
+          className="fixed bottom-4 right-4 z-50 px-4 py-3 text-xs font-semibold border-l-4 border max-w-sm shadow-md"
           style={{
-            background: "var(--forest)",
-            color: "#fffef9",
-            borderColor: "var(--gold)",
+            background: "var(--charcoal)",
+            color: "var(--white)",
+            borderColor: "var(--charcoal)",
+            borderLeftColor: "var(--brand-red)",
           }}
         >
           {toast}

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <rect width="160" height="160" fill="#FFFFFF"/>
+  <rect x="6" y="6" width="148" height="148" fill="#FAF6F5" stroke="#E5DDDC" stroke-width="2"/>
+  <path d="M26 154 C28 122 50 112 80 112 C110 112 132 122 134 154 Z" fill="#2A2424" stroke="#1A1616" stroke-width="3"/>
+  <rect x="66" y="114" width="28" height="12" fill="#C4252D" stroke="#1A1616" stroke-width="2"/>
+  <!-- Ears -->
+  <circle cx="44" cy="46" r="14" fill="#7D7A7A" stroke="#1A1616" stroke-width="3"/>
+  <circle cx="44" cy="46" r="7" fill="#EAE4E2"/>
+  <circle cx="116" cy="46" r="14" fill="#7D7A7A" stroke="#1A1616" stroke-width="3"/>
+  <circle cx="116" cy="46" r="7" fill="#EAE4E2"/>
+  <!-- Head -->
+  <path d="M34 78 C34 48 56 42 80 42 C104 42 126 48 126 78 C126 102 104 115 80 116 C56 115 34 102 34 78 Z" fill="#9A9594" stroke="#1A1616" stroke-width="3"/>
+  <!-- White face cheeks -->
+  <path d="M36 82 C44 104 62 114 80 115 C98 114 116 104 124 82 C106 88 94 86 80 86 C66 86 54 88 36 82 Z" fill="#FFFFFF"/>
+  <!-- Dark Mask -->
+  <path d="M40 68 C48 60 66 62 74 74 C70 84 48 86 40 76 Z" fill="#242020"/>
+  <path d="M120 68 C112 60 94 62 86 74 C90 84 112 86 120 76 Z" fill="#242020"/>
+  <line x1="80" y1="43" x2="80" y2="86" stroke="#242020" stroke-width="4"/>
+  <!-- Eyes -->
+  <circle cx="58" cy="73" r="4.2" fill="#FFFFFF"/>
+  <circle cx="58" cy="73" r="2.2" fill="#1A1616"/>
+  <circle cx="102" cy="73" r="4.2" fill="#FFFFFF"/>
+  <circle cx="102" cy="73" r="2.2" fill="#1A1616"/>
+  <!-- Headset band & mic -->
+  <path d="M34 72 C32 34 128 34 126 72" fill="none" stroke="#C4252D" stroke-width="4"/>
+  <rect x="27" y="64" width="9" height="18" fill="#C4252D" stroke="#1A1616" stroke-width="2"/>
+  <rect x="124" y="64" width="9" height="18" fill="#C4252D" stroke="#1A1616" stroke-width="2"/>
+  <path d="M124 78 Q112 98 92 98" fill="none" stroke="#1A1616" stroke-width="2.5"/>
+  <!-- Nose -->
+  <ellipse cx="80" cy="93" rx="7" ry="5" fill="#1A1616"/>
+  <path d="M74 103 Q80 107 86 103" fill="none" stroke="#1A1616" stroke-width="2.2"/>
+</svg>

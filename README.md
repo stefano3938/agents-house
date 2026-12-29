@@ -1,141 +1,63 @@
 # Agents House
 
-**Ambiente visual interativo em 2D para criar, organizar e delegar tarefas a agentes de IA dentro de uma casa viva — com Armário (Drive local), Guarda-Roupa de skills, Governança Ética (LGPD) e servidor MCP para Antigravity, OpenCode e Codex CLI.**
+**Ambiente visual interativo para criar, visualizar e delegar tarefas para agentes de IA dentro de uma casa — com identidade arquitetônica em vermelho e branco, personagens animais ilustrados, Armário (Drive local), Guarda-Roupa de habilidades, Governança Ética (LGPD) e servidor MCP para Antigravity, OpenCode e Codex CLI.**
 
 - **Aplicação publicada (Vercel):** [https://agents-house.vercel.app](https://agents-house.vercel.app)
 - **Repositório (GitHub):** [https://github.com/stefano3938/agents-house](https://github.com/stefano3938/agents-house)
-- **Base de inspiração:** [NosytLabs/agent-office](https://github.com/NosytLabs/agent-office) (Licença MIT)
+- **Inspiração base:** [NosytLabs/agent-office](https://github.com/NosytLabs/agent-office) (Licença MIT)
 - **Arquitetura v1:** Zero banco de dados (`localStorage` + `IndexedDB` + Vercel Functions stateless)
 
-![Tela principal da Agents House](docs/evidencias/02-casa-interativa-delegacao.png)
+![Casa Interativa Agents House](docs/evidencias/03-casa-interativa-delegacao.png)
 
 ---
 
-## 1. Problema de Negócio e Solução
+## 1. Fluxo da Experiência
 
-Equipes organizacionais frequentemente utilizam IA de maneira dispersa em abas isoladas, sem visibilidade sobre tarefas delegadas, sem reutilização estruturada de documentos internos e sob risco de envio involuntário de dados pessoais (LGPD) ou credenciais para APIs externas.
-
-O **Agents House** centraliza a orquestração de agentes em uma **planta interativa de casa**:
-- **Login inicial (local na v1)** levando ao **Assistente de Montagem da Casa** (*Casa Estúdio*, *Sobrado Completo* ou *Loft Colaborativo*).
-- **Escolha flexível da equipe (1 a 8 agentes):** Pesquisador Estratégico, Redator Corporativo, Engenheiro de Software, Analista de Processos, Auditor Ético & QA, Coordenador de Operações ou perfis personalizados.
-- **Cômodos e móveis interativos:** Escritório com mesas e monitores animados, Quartos com camas (onde agentes descansam), Sala de Estar com café, plantas, luminária e o gato Pipoca, **Guarda-Roupa** (personas, templates de prompt, skills e trajes) e **Armário (Drive da Casa)** (pastas, notas Markdown/JSON, upload de arquivos em `IndexedDB` e links do Google Drive).
-- **Delegação individual ou Cadeia Multi-Agente:** o agente consulta visualmente o Armário quando há documentos anexados, caminha até sua Mesa de Trabalho durante a execução e aguarda aprovação humana na Sala quando o modo *Human-in-the-Loop* está ativo.
-- **Governança, Ética e Privacidade (LGPD):** detector de PII e chaves de API no cliente e no servidor com anonimização automática, métricas honestas ("Não reportado" quando ausentes), selo de origem IA e trilha de auditoria exportável em CSV/JSON.
+1. **Página Inicial (`/`):** apresentação arquitetônica em vermelho e branco com a galeria dos 8 personagens animais ilustrados e o botão **Iniciar**, que leva à página de login.
+2. **Login Local:** acesso direto sem banco de dados na v1 (perfil salvo no navegador) ou entrada rápida em demonstração com 3 agentes.
+3. **Montagem da Equipe:** escolha quantos (1 a 8) e quais agentes especialistas compõem a casa, selecionando o personagem ilustrado (Raposa, Coruja, Guaxinim, Urso, Lobo, Gato, Coelho ou Panda) e conectando sua API de IA.
+4. **Casa Interativa 2D:** arte autoral estilo pixel-art estúdio inspirada no `agent-office` com telhado vermelho, piso em tábuas de madeira, mesas de trabalho com monitores animados, dormitório com camas, sala de estar, **Guarda-Roupa** e **Armário (Drive local)**.
 
 ---
 
-## 2. Arquitetura da Solução
+## 2. Evidências Visuais (Aplicação Publicada)
 
-```mermaid
-flowchart LR
-  subgraph Browser["Navegador (Zero-DB v1)"]
-    UI["Next.js React UI"]
-    Canvas["Canvas 2D Interativo"]
-    Local["localStorage + IndexedDB\n(Armário Drive & Guarda-Roupa)"]
-    UI <--> Canvas
-    UI <--> Local
-  end
+| Página Inicial (Botão Iniciar) | Login Local |
+| :---: | :---: |
+| ![Página Inicial](docs/evidencias/01-pagina-inicial.png) | ![Login Local](docs/evidencias/02-login-local.png) |
 
-  subgraph Server["Vercel Functions (Stateless)"]
-    Run["POST /api/agents/run\nZod + Guarda LGPD + AI SDK 7"]
-    Test["POST /api/connections/test"]
-    Mcp["GET/POST /api/mcp\nJSON-RPC 2.0 MCP Server"]
-    Health["GET /api/health"]
-  end
+| Armário (Drive Local da Casa) | Integrações (APIs BYOK, OpenCode e MCP) |
+| :---: | :---: |
+| ![Armário Drive](docs/evidencias/04-armario-drive-casa.png) | ![Integrações MCP](docs/evidencias/05-integracoes-apis-mcp.png) |
 
-  subgraph AI["Provedores & Runtimes"]
-    Cloud["OpenAI · Anthropic · Gemini\nOpenRouter · Compatível"]
-    OC["OpenCode Local\n(opencode serve loopback)"]
-    Sim["Modo Demonstração Transparente"]
-  end
+---
 
-  subgraph Clients["Clientes MCP Externos"]
-    AG["Google Antigravity"]
-    OCC["OpenCode CLI"]
-    CDX["OpenAI Codex CLI"]
-  end
+## 3. Design System e Identidade Visual
 
-  UI --> Run
-  UI --> Test
-  UI --> Mcp
-  Run --> Cloud
-  Run --> OC
-  Run --> Sim
-  AG --> Mcp
-  OCC --> Mcp
-  CDX --> Mcp
-```
+- **Design System em 3 camadas (Primitive → Semantic → Component):** paleta arquitetônica em **vermelho telhado (`#C4252D`)** e **branco gesso (`#FFFFFF` / `#F7F4F2`)** com tipografia `Space Grotesk` + `IBM Plex Sans`.
+- **Ícones autorais exclusivos (`src/components/HouseIcons.tsx`):** biblioteca própria em SVG geométrico com cantos vivos, sem ícones genéricos e sem emojis.
+- **Personagens ilustrados (`public/agents/*.svg`):** 8 ilustrações autorais em alta definição (e script opcional `scripts/generate-google-avatars.mjs` preparado para regeneração via `google/gemini-3.1-flash-image` caso o usuário adicione chave Google/créditos AI Gateway).
 
-Documentação detalhada em [`docs/`](docs/):
+---
+
+## 4. Documentação do Desafio Sprint 08
+
 - [Planejamento, Problema de Negócio e RF/RNF](docs/PLANEJAMENTO.md)
 - [Arquitetura Técnica e Segurança](docs/ARQUITETURA.md)
 - [Governança, Ética, Acessibilidade (WCAG 2.1 AA) e Referências ABNT](docs/GOVERNANCA_ETICA_ACESSIBILIDADE.md)
 - [Guia de Integrações: APIs, OpenCode, Codex e Antigravity (MCP)](docs/INTEGRACOES_MCP.md)
 - [Roteiro de Apresentação Técnica](docs/APRESENTACAO_ROTEIRO.md)
-- [Relatório Técnico Completo (PDF — Desafio Sprint 08)](docs/seunomecompleto_desafiosprint08.pdf)
+- [Relatório Técnico Completo (PDF)](docs/seunomecompleto_desafiosprint08.pdf)
 
 ---
 
-## 3. Evidências Visuais (Aplicação Publicada)
-
-| Login Inicial & Privacidade Zero-DB | Armário (Drive Local da Casa) |
-| :---: | :---: |
-| ![Login](docs/evidencias/01-login-inicial.png) | ![Armário Drive](docs/evidencias/03-armario-drive-casa.png) |
-
-| Integrações (APIs BYOK, OpenCode e MCP) | Governança, Ética e Detector LGPD |
-| :---: | :---: |
-| ![Integrações MCP](docs/evidencias/04-integracoes-apis-mcp.png) | ![Governança LGPD](docs/evidencias/05-governanca-etica-lgpd.png) |
-
----
-
-## 4. Integração com OpenCode, Codex e Antigravity (MCP)
-
-O Agents House expõe um servidor **Model Context Protocol (MCP)** em `https://agents-house.vercel.app/api/mcp` (Streamable HTTP) e também inclui um servidor local stdio em `mcp-server/index.mjs`.
-
-- **Google Antigravity (`~/.gemini/config/mcp_config.json`):**
-  ```json
-  {
-    "mcpServers": {
-      "agents-house": {
-        "serverUrl": "https://agents-house.vercel.app/api/mcp"
-      }
-    }
-  }
-  ```
-- **OpenCode CLI:**
-  ```bash
-  opencode mcp add agents-house --url https://agents-house.vercel.app/api/mcp
-  # Opcional: para delegar prompts da casa ao seu OpenCode local
-  opencode serve --port 4096
-  ```
-- **OpenAI Codex CLI:**
-  ```bash
-  codex mcp add agents-house --url https://agents-house.vercel.app/api/mcp
-  ```
-
----
-
-## 5. Como Executar Localmente e Rodar Testes
-
-Pré-requisitos: **Node.js 22+**.
+## 5. Como Executar Localmente e Validar
 
 ```bash
 npm install
-npm run dev
+npm run dev         # http://localhost:3000
+npm run typecheck   # TypeScript estrito
+npm run build       # Build de produção Next.js 16
+npm test            # Testes E2E HTTP, LGPD PII Guard e MCP stdio
+npm run mcp         # Servidor MCP local (stdio)
 ```
-
-Acesse `http://localhost:3000`.
-
-### Validação e Testes Automatizados
-```bash
-npm run typecheck   # Verificação estrita TypeScript
-npm run build       # Build de produção Next.js 16 (Turbopack)
-npm test            # Suite node:test (E2E HTTP, LGPD PII Guard, SSRF Guard e MCP stdio)
-npm run mcp         # Inicia o servidor MCP local via stdio
-```
-
----
-
-## 6. Licença e Atribuição
-
-Distribuído sob a licença **MIT** ([LICENSE](LICENSE)). Inspirado nos princípios de transparência, paleta acolhedora e metáfora espacial de [NosytLabs/agent-office](https://github.com/NosytLabs/agent-office).

@@ -1,7 +1,14 @@
-export type HouseLayoutId = "studio" | "sobrado" | "loft";
-export type HouseTheme = "oak" | "slate";
+export type AnimalAvatarId =
+  | "raposa"
+  | "coruja"
+  | "guaxinim"
+  | "urso"
+  | "lobo"
+  | "gato"
+  | "coelho"
+  | "panda";
 
-export type RoomKind = "office" | "bedroom" | "living" | "hallway";
+export type RoomKind = "office" | "bedroom" | "living" | "archive";
 
 export interface RoomZone {
   id: string;
@@ -21,8 +28,6 @@ export type FurnitureKind =
   | "cabinet"
   | "coffee"
   | "plant"
-  | "whiteboard"
-  | "lamp"
   | "bookshelf"
   | "cat_bed";
 
@@ -36,7 +41,6 @@ export interface FurnitureItem {
   h: number;
   roomId: string;
   interactive: boolean;
-  assignedAgentId?: string;
 }
 
 export type AgentRolePreset =
@@ -46,7 +50,8 @@ export type AgentRolePreset =
   | "analyst"
   | "auditor"
   | "manager"
-  | "custom";
+  | "creative"
+  | "automation";
 
 export type AgentStatus =
   | "idle"
@@ -66,14 +71,6 @@ export type AIProviderId =
   | "openai-compatible"
   | "opencode-local";
 
-export interface AvatarPalette {
-  shirt: string;
-  hair: string;
-  skin: string;
-  accent: string;
-  label: string;
-}
-
 export interface AgentStats {
   tasksRun: number;
   tokensReported: number | null;
@@ -88,7 +85,7 @@ export interface AgentProfile {
   description: string;
   systemPrompt: string;
   skills: string[];
-  avatar: AvatarPalette;
+  animalId: AnimalAvatarId;
   preferredDeskId?: string;
   preferredBedId?: string;
   providerOverride?: AIProviderId;
@@ -123,7 +120,7 @@ export interface CabinetFile {
   createdBy: string;
 }
 
-export type WardrobeCategory = "persona" | "prompt_template" | "skill" | "outfit";
+export type WardrobeCategory = "persona" | "prompt_template" | "skill";
 
 export interface WardrobeItem {
   id: string;
@@ -131,7 +128,6 @@ export interface WardrobeItem {
   category: WardrobeCategory;
   description: string;
   content: string;
-  outfitPalette?: AvatarPalette;
   tags: string[];
   createdAt: string;
 }
@@ -206,7 +202,6 @@ export interface UserSession {
   email: string;
   organization: string;
   role: string;
-  avatarColor: string;
   loggedInAt: string;
 }
 
@@ -214,9 +209,6 @@ export interface HouseState {
   version: number;
   user: UserSession | null;
   houseName: string;
-  layoutId: HouseLayoutId;
-  theme: HouseTheme;
-  lightsOn: boolean;
   pauseMotion: boolean;
   setupComplete: boolean;
   rooms: RoomZone[];

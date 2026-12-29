@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <rect width="160" height="160" fill="#FFFFFF"/>
+  <rect x="6" y="6" width="148" height="148" fill="#FAF6F5" stroke="#E5DDDC" stroke-width="2"/>
+  <path d="M24 154 C26 122 48 112 80 112 C112 112 134 122 136 154 Z" fill="#C4252D" stroke="#1A1616" stroke-width="3"/>
+  <polygon points="64,113 80,136 96,113" fill="#FFFFFF" stroke="#1A1616" stroke-width="2.5"/>
+  <!-- Panda Ears -->
+  <circle cx="44" cy="46" r="14" fill="#1A1616"/>
+  <circle cx="116" cy="46" r="14" fill="#1A1616"/>
+  <!-- Head -->
+  <ellipse cx="80" cy="79" rx="42" ry="38" fill="#FFFFFF" stroke="#1A1616" stroke-width="3"/>
+  <!-- Eye Patches -->
+  <ellipse cx="61" cy="77" rx="12" ry="15" transform="rotate(-14 61 77)" fill="#1A1616"/>
+  <ellipse cx="99" cy="77" rx="12" ry="15" transform="rotate(14 99 77)" fill="#1A1616"/>
+  <circle cx="62" cy="75" r="3.5" fill="#FFFFFF"/>
+  <circle cx="62.5" cy="75" r="1.5" fill="#1A1616"/>
+  <circle cx="98" cy="75" r="3.5" fill="#FFFFFF"/>
+  <circle cx="97.5" cy="75" r="1.5" fill="#1A1616"/>
+  <!-- Nose -->
+  <ellipse cx="80" cy="92" rx="7" ry="4.5" fill="#1A1616"/>
+  <path d="M72 101 Q80 106 88 101" fill="none" stroke="#1A1616" stroke-width="2.2"/>
+</svg>

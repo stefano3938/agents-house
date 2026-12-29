@@ -1,18 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  CheckCircle2,
-  Copy,
-  Cpu,
-  KeyRound,
-  Loader2,
-  PlugZap,
-  RefreshCw,
-  Terminal,
-} from "lucide-react";
 import type { AIProviderId, ProviderConfig } from "@/types/house";
 import { PROVIDER_CATALOG } from "@/lib/house-presets";
+import { IconCheck, IconCopy, IconPlug } from "./HouseIcons";
 
 interface IntegrationsPanelProps {
   providers: ProviderConfig;
@@ -56,7 +47,7 @@ export function IntegrationsPanel({
         }),
       });
       const data = (await res.json()) as { ok: boolean; message?: string; error?: string };
-      const msg = data.ok ? data.message || "Conexão OK!" : data.error || "Falha ao conectar.";
+      const msg = data.ok ? data.message || "Conexão validada." : data.error || "Falha ao conectar.";
       setTestResult({ ok: data.ok, msg });
       onLogAudit(`Teste de conexão (${p}): ${msg}`, data.ok ? "info" : "warning");
     } catch {
@@ -77,7 +68,7 @@ export function IntegrationsPanel({
       const json = await res.json();
       setMcpLiveOutput(JSON.stringify(json, null, 2));
       onLogAudit("Endpoint MCP /api/mcp validado (tools/list).");
-      onNotify("Servidor MCP respondeu com sucesso!");
+      onNotify("Servidor MCP respondeu com sucesso.");
     } catch {
       setMcpLiveOutput("Erro ao consultar /api/mcp.");
     } finally {
@@ -99,32 +90,31 @@ export function IntegrationsPanel({
         null,
         2
       ),
-      note: "Adicione em Plugins → MCP Servers (+ Custom) no Antigravity ou no arquivo mcp_config.json. O Antigravity poderá ler/gravar no Armário e reportar presença na casa.",
+      note: "Adicione em Plugins > MCP Servers (+ Custom) no Antigravity ou no arquivo mcp_config.json.",
     },
     opencode: {
-      title: "OpenCode CLI (MCP + opencode serve)",
-      code: `# 1) Conectar OpenCode ao servidor MCP da Agents House:\nopencode mcp add agents-house --url ${mcpUrl}\n\n# 2) Opcional: rodar OpenCode local para delegar prompts pela casa:\nopencode serve --port 4096 --cors ${origin}`,
-      note: "Funciona nos dois sentidos: o OpenCode usa o Armário via MCP e a Agents House pode enviar tarefas para sua sessão local via opencode serve.",
+      title: "OpenCode CLI (MCP e opencode serve)",
+      code: `# Conectar OpenCode ao servidor MCP da Agents House:\nopencode mcp add agents-house --url ${mcpUrl}\n\n# Opcional: rodar OpenCode local para delegar prompts pela casa:\nopencode serve --port 4096 --cors ${origin}`,
+      note: "Permite que o OpenCode use o Armário via MCP e receba tarefas da Agents House localmente.",
     },
     codex: {
       title: "OpenAI Codex CLI (MCP HTTP ou stdio local)",
-      code: `# Via endpoint Streamable HTTP:\ncodex mcp add agents-house --url ${mcpUrl}\n\n# Ou via servidor MCP stdio incluso no repositório:\n# (~/.codex/config.toml)\n[mcp_servers.agents_house]\ncommand = "node"\nargs = ["mcp-server/index.mjs"]`,
-      note: "Permite que agentes do Codex CLI consultem documentos do Armário e publiquem status direto na Agents House.",
+      code: `# Via endpoint Streamable HTTP:\ncodex mcp add agents-house --url ${mcpUrl}\n\n# Ou via servidor MCP stdio incluso no repositório:\n[mcp_servers.agents_house]\ncommand = "node"\nargs = ["mcp-server/index.mjs"]`,
+      note: "Permite que agentes do Codex CLI consultem o Armário e atualizem presença na casa.",
     },
   };
 
   function copySnippet(text: string) {
     navigator.clipboard?.writeText(text);
-    onNotify("Configuração copiada!");
+    onNotify("Configuração copiada.");
   }
 
   return (
     <div className="space-y-4">
-      {/* Provider API configuration */}
-      <div className="ah-card p-4 space-y-3">
+      <div className="ah-card-roof p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4" style={{ color: "var(--green)" }} />
-          <h3 className="font-bold text-sm">Provedor de IA Principal (BYOK)</h3>
+          <IconPlug size={17} />
+          <h3 className="font-bold text-sm">Provedor de IA principal (BYOK)</h3>
         </div>
 
         <div>
@@ -149,7 +139,7 @@ export function IntegrationsPanel({
               </option>
             ))}
           </select>
-          <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>
+          <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
             {activeMeta.description}
           </p>
         </div>
@@ -181,7 +171,7 @@ export function IntegrationsPanel({
         {providers.defaultProvider === "openai-compatible" && (
           <div>
             <label htmlFor="int-baseurl" className="block text-xs font-semibold mb-1">
-              Base URL Compatível OpenAI
+              Base URL compatível OpenAI
             </label>
             <input
               id="int-baseurl"
@@ -222,7 +212,7 @@ export function IntegrationsPanel({
                 onChange={(e) =>
                   onChangeProviders({ ...providers, opencodeSessionId: e.target.value })
                 }
-                placeholder="Vazio = cria nova sessão"
+                placeholder="Vazio cria nova sessão"
                 className="ah-input !min-h-[36px] font-mono text-xs"
               />
             </div>
@@ -259,13 +249,16 @@ export function IntegrationsPanel({
                     models: { ...providers.models, [providers.defaultProvider]: m },
                   })
                 }
-                className="text-[11px] font-mono px-2 py-0.5 rounded border cursor-pointer"
+                className="text-xs font-mono px-2 py-0.5 border cursor-pointer"
                 style={{
                   background:
                     providers.models[providers.defaultProvider] === m
-                      ? "var(--tint-sand)"
-                      : "var(--paper)",
-                  borderColor: "var(--line-card)",
+                      ? "var(--red-50)"
+                      : "var(--white)",
+                  borderColor:
+                    providers.models[providers.defaultProvider] === m
+                      ? "var(--brand-red)"
+                      : "var(--line)",
                 }}
               >
                 {m}
@@ -279,39 +272,33 @@ export function IntegrationsPanel({
             type="button"
             onClick={handleTestProvider}
             disabled={testing}
-            className="ah-btn-primary !min-h-[36px] !px-3.5 text-xs"
+            className="ah-btn-primary !min-h-[36px] !px-4 text-xs"
           >
-            {testing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Cpu className="w-3.5 h-3.5" />}
-            Testar Conexão
+            {testing ? "Testando..." : "Testar conexão"}
           </button>
           {testResult && (
             <span
               role="status"
               className="text-xs font-semibold inline-flex items-center gap-1"
-              style={{ color: testResult.ok ? "var(--green)" : "var(--status-error)" }}
+              style={{ color: testResult.ok ? "var(--ink)" : "var(--brand-red)" }}
             >
-              {testResult.ok && <CheckCircle2 className="w-3.5 h-3.5" />}
+              {testResult.ok && <IconCheck size={13} />}
               {testResult.msg}
             </span>
           )}
         </div>
       </div>
 
-      {/* MCP Server Hub for Antigravity, OpenCode & Codex */}
       <div className="ah-card p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <PlugZap className="w-4 h-4" style={{ color: "var(--green)" }} />
-            <h3 className="font-bold text-sm">Servidor MCP (Antigravity, OpenCode & Codex)</h3>
-          </div>
+          <h3 className="font-bold text-sm">Servidor MCP (Antigravity, OpenCode e Codex)</h3>
           <button
             type="button"
             onClick={handleLiveMcpProbe}
             disabled={mcpTesting}
-            className="ah-btn-secondary !min-h-[32px] !px-2.5 text-xs"
+            className="ah-btn-secondary !min-h-[32px] !px-3 text-xs"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${mcpTesting ? "animate-spin" : ""}`} />
-            Testar /api/mcp
+            {mcpTesting ? "Validando..." : "Testar /api/mcp"}
           </button>
         </div>
 
@@ -319,17 +306,19 @@ export function IntegrationsPanel({
           Endpoint ativo: <code className="font-mono font-semibold">{mcpUrl}</code>
         </p>
 
-        <div className="flex gap-1.5">
-          {(["antigravity", "opencode", "codex"] as const).map((tab) => (
+        <div className="flex border w-fit" style={{ borderColor: "var(--line-strong)" }}>
+          {(["antigravity", "opencode", "codex"] as const).map((tab, i) => (
             <button
               key={tab}
               type="button"
               onClick={() => setMcpTab(tab)}
-              className="text-xs px-2.5 py-1.5 rounded-lg border font-semibold capitalize cursor-pointer"
+              className={`text-xs px-3 py-1.5 font-semibold capitalize cursor-pointer ${
+                i < 2 ? "border-r" : ""
+              }`}
               style={{
-                background: mcpTab === tab ? "var(--green)" : "var(--paper)",
-                color: mcpTab === tab ? "#fffef9" : "var(--ink)",
-                borderColor: mcpTab === tab ? "var(--green)" : "var(--line-card)",
+                borderColor: "var(--line-strong)",
+                background: mcpTab === tab ? "var(--charcoal)" : "var(--white)",
+                color: mcpTab === tab ? "var(--white)" : "var(--ink)",
               }}
             >
               {tab}
@@ -338,20 +327,17 @@ export function IntegrationsPanel({
         </div>
 
         <div
-          className="p-3 rounded-xl border space-y-2"
-          style={{ background: "var(--forest)", color: "#eef4ee", borderColor: "var(--forest)" }}
+          className="p-3 border space-y-2"
+          style={{ background: "#1a1616", color: "#f7f4f2", borderColor: "#1a1616" }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold inline-flex items-center gap-1.5">
-              <Terminal className="w-3.5 h-3.5" />
-              {mcpSnippets[mcpTab].title}
-            </span>
+            <span className="text-[11px] font-semibold">{mcpSnippets[mcpTab].title}</span>
             <button
               type="button"
               onClick={() => copySnippet(mcpSnippets[mcpTab].code)}
-              className="text-[11px] px-2 py-1 rounded bg-white/15 hover:bg-white/25 cursor-pointer inline-flex items-center gap-1"
+              className="text-[11px] px-2 py-1 border border-white/25 hover:bg-white/10 cursor-pointer inline-flex items-center gap-1"
             >
-              <Copy className="w-3 h-3" /> Copiar
+              <IconCopy size={12} /> Copiar
             </button>
           </div>
           <pre className="text-[11px] font-mono overflow-x-auto m-0 leading-relaxed">
@@ -364,8 +350,8 @@ export function IntegrationsPanel({
 
         {mcpLiveOutput && (
           <pre
-            className="text-[11px] font-mono p-2.5 rounded-lg border max-h-44 overflow-auto"
-            style={{ background: "var(--paper-deep)", borderColor: "var(--line)" }}
+            className="text-[11px] font-mono p-2.5 border max-h-44 overflow-auto"
+            style={{ background: "var(--surface-page)", borderColor: "var(--line)" }}
           >
             {mcpLiveOutput}
           </pre>

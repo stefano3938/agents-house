@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Trash2, UserCheck } from "lucide-react";
 import type { AgentProfile, FurnitureItem } from "@/types/house";
 import {
-  AVATAR_PALETTES,
+  ANIMAL_CHARACTERS,
   ROLE_TEMPLATES,
   createAgentFromTemplate,
+  getAnimalImage,
 } from "@/lib/house-presets";
+import { IconPlus, IconTrash } from "./HouseIcons";
 
 interface AgentsManagerPanelProps {
   agents: AgentProfile[];
@@ -50,12 +51,12 @@ export function AgentsManagerPanel({
     onAddAgent(created);
     onSelectAgent(created.id);
     setShowAdd(false);
-    onNotify(`${created.name} (${created.roleLabel}) chegou à casa!`);
+    onNotify(`${created.name} (${created.roleLabel}) chegou à casa.`);
   }
 
   return (
     <div className="space-y-4">
-      <div className="ah-card p-4 space-y-3">
+      <div className="ah-card-roof p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-bold text-sm">
             Moradores da Casa ({agents.length}/8)
@@ -66,16 +67,16 @@ export function AgentsManagerPanel({
             onClick={() => setShowAdd((v) => !v)}
             className="ah-btn-primary !min-h-[34px] !px-3 text-xs"
           >
-            <Plus className="w-3.5 h-3.5" /> Novo Agente
+            <IconPlus size={13} /> Novo agente
           </button>
         </div>
 
         {showAdd && (
           <div
-            className="p-3 rounded-xl border space-y-2"
-            style={{ background: "var(--tint-sage)", borderColor: "var(--line-card)" }}
+            className="p-3 border space-y-2"
+            style={{ background: "var(--red-50)", borderColor: "var(--red-200)" }}
           >
-            <p className="text-xs font-semibold">Escolha um especialista para adicionar:</p>
+            <p className="text-xs font-semibold">Adicionar especialista:</p>
             <div className="flex flex-wrap gap-1.5">
               {ROLE_TEMPLATES.map((tpl, idx) => (
                 <button
@@ -84,14 +85,14 @@ export function AgentsManagerPanel({
                   onClick={() => handleQuickAdd(idx)}
                   className="ah-btn-secondary !min-h-[32px] !px-2.5 text-xs"
                 >
-                  + {tpl.roleLabel}
+                  <IconPlus size={12} /> {tpl.roleLabel}
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        <div className="space-y-1.5">
+        <div className="border bg-white" style={{ borderColor: "var(--line)" }}>
           {agents.map((a) => {
             const active = selected?.id === a.id;
             return (
@@ -99,28 +100,29 @@ export function AgentsManagerPanel({
                 key={a.id}
                 type="button"
                 onClick={() => onSelectAgent(a.id)}
-                className="w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer"
+                className="w-full p-2.5 border-b last:border-b-0 text-left flex items-center justify-between gap-2.5 cursor-pointer"
                 style={{
-                  background: active ? "var(--tint-sage)" : "var(--paper)",
-                  borderColor: active ? "var(--green)" : "var(--line-card)",
+                  borderColor: "var(--line)",
+                  background: active ? "var(--red-50)" : "var(--white)",
+                  borderLeft: active ? "3px solid var(--brand-red)" : "3px solid transparent",
                 }}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-xs shrink-0"
-                    style={{ background: a.avatar.shirt }}
-                  >
-                    {a.name.slice(0, 2).toUpperCase()}
-                  </span>
+                  <img
+                    src={getAnimalImage(a.animalId)}
+                    alt={a.name}
+                    className="w-10 h-10 border object-contain bg-white shrink-0"
+                    style={{ borderColor: "var(--charcoal)" }}
+                  />
                   <div className="min-w-0">
                     <p className="text-xs font-bold truncate">{a.name}</p>
                     <p className="text-[11px] truncate" style={{ color: "var(--muted)" }}>
-                      {a.roleLabel} · {a.currentAction}
+                      {a.roleLabel} — {a.currentAction}
                     </p>
                   </div>
                 </div>
                 <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  className="w-2.5 h-2.5 shrink-0"
                   style={{
                     background:
                       a.status === "working" || a.status === "reading_cabinet"
@@ -139,38 +141,42 @@ export function AgentsManagerPanel({
       {selected && (
         <div className="ah-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <UserCheck className="w-4 h-4" style={{ color: "var(--green)" }} />
+            <div className="flex items-center gap-2.5">
+              <img
+                src={getAnimalImage(selected.animalId)}
+                alt={selected.name}
+                className="w-10 h-10 border object-contain bg-white"
+                style={{ borderColor: "var(--charcoal)" }}
+              />
               <h3 className="font-bold text-sm">Perfil de {selected.name}</h3>
             </div>
             <button
               type="button"
               disabled={agents.length <= 1}
               onClick={() => onRemoveAgent(selected.id)}
-              className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-40"
-              style={{ borderColor: "var(--line)", color: "var(--status-error)" }}
+              className="p-2 border cursor-pointer disabled:opacity-40"
+              style={{ borderColor: "var(--line-strong)", color: "var(--brand-red)" }}
               aria-label={`Remover ${selected.name}`}
             >
-              <Trash2 className="w-4 h-4" />
+              <IconTrash size={14} />
             </button>
           </div>
 
-          {/* Honest usage stats */}
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 rounded-lg border" style={{ background: "var(--paper)", borderColor: "var(--line)" }}>
-              <p className="text-[10px] uppercase" style={{ color: "var(--muted)" }}>Tarefas</p>
+          <div className="grid grid-cols-3 border text-center" style={{ borderColor: "var(--line)" }}>
+            <div className="p-2 border-r" style={{ borderColor: "var(--line)" }}>
+              <p className="text-[11px]" style={{ color: "var(--muted)" }}>Tarefas</p>
               <p className="font-bold text-sm tabular-nums">{selected.stats.tasksRun}</p>
             </div>
-            <div className="p-2 rounded-lg border" style={{ background: "var(--paper)", borderColor: "var(--line)" }}>
-              <p className="text-[10px] uppercase" style={{ color: "var(--muted)" }}>Tokens</p>
+            <div className="p-2 border-r" style={{ borderColor: "var(--line)" }}>
+              <p className="text-[11px]" style={{ color: "var(--muted)" }}>Tokens</p>
               <p className="font-bold text-xs tabular-nums">
                 {selected.stats.tokensReported !== null
                   ? selected.stats.tokensReported
                   : "Não reportado"}
               </p>
             </div>
-            <div className="p-2 rounded-lg border" style={{ background: "var(--paper)", borderColor: "var(--line)" }}>
-              <p className="text-[10px] uppercase" style={{ color: "var(--muted)" }}>Latência</p>
+            <div className="p-2">
+              <p className="text-[11px]" style={{ color: "var(--muted)" }}>Latência</p>
               <p className="font-bold text-xs tabular-nums">
                 {selected.stats.lastLatencyMs !== null
                   ? `${selected.stats.lastLatencyMs} ms`
@@ -236,7 +242,7 @@ export function AgentsManagerPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1">System Prompt</label>
+            <label className="block text-xs font-semibold mb-1">Instrução (System Prompt)</label>
             <textarea
               rows={3}
               value={selected.systemPrompt}
@@ -247,22 +253,33 @@ export function AgentsManagerPanel({
             />
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold mr-1">Traje:</span>
-            {AVATAR_PALETTES.map((pal) => (
-              <button
-                key={pal.shirt}
-                type="button"
-                onClick={() => onUpdateAgent(selected.id, { avatar: pal })}
-                aria-label={`Traje ${pal.label}`}
-                className="w-6 h-6 rounded-full border-2 cursor-pointer"
-                style={{
-                  background: pal.shirt,
-                  borderColor:
-                    selected.avatar.shirt === pal.shirt ? "var(--gold-deep)" : "transparent",
-                }}
-              />
-            ))}
+          <div>
+            <span className="block text-xs font-semibold mb-1.5">Personagem ilustrado</span>
+            <div className="grid grid-cols-8 gap-1">
+              {ANIMAL_CHARACTERS.map((animal) => {
+                const active = selected.animalId === animal.id;
+                return (
+                  <button
+                    key={animal.id}
+                    type="button"
+                    onClick={() => onUpdateAgent(selected.id, { animalId: animal.id })}
+                    title={animal.species}
+                    aria-label={`Escolher ${animal.species}`}
+                    className="p-0.5 border bg-white cursor-pointer"
+                    style={{
+                      borderColor: active ? "var(--brand-red)" : "var(--line)",
+                      borderWidth: active ? "2px" : "1px",
+                    }}
+                  >
+                    <img
+                      src={animal.imageUrl}
+                      alt={animal.species}
+                      className="w-full h-auto block"
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

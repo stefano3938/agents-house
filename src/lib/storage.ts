@@ -5,9 +5,9 @@ import {
   createInitialHouseState,
 } from "./house-presets";
 
-const HOUSE_STORAGE_KEY = "agents_house_state_v1";
+const HOUSE_STORAGE_KEY = "agents_house_state_v2";
 const CABINET_FALLBACK_KEY = "agents_house_cabinet_fallback_v1";
-const WARDROBE_FALLBACK_KEY = "agents_house_wardrobe_fallback_v1";
+const WARDROBE_FALLBACK_KEY = "agents_house_wardrobe_fallback_v2";
 const IDB_NAME = "agents_house_drive_db";
 const IDB_VERSION = 1;
 const STORE_CABINET = "cabinet_files";

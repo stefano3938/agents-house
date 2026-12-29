@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <rect width="160" height="160" fill="#FFFFFF"/>
+  <rect x="6" y="6" width="148" height="148" fill="#FAF6F5" stroke="#E5DDDC" stroke-width="2"/>
+  <path d="M28 154 C30 122 50 112 80 112 C110 112 130 122 132 154 Z" fill="#C4252D" stroke="#1A1616" stroke-width="3"/>
+  <path d="M58 113 L80 142 L102 113 Z" fill="#FFFFFF" stroke="#1A1616" stroke-width="2.5"/>
+  <!-- Ear Tufts -->
+  <polygon points="40,56 32,26 62,42" fill="#7D5A44" stroke="#1A1616" stroke-width="3"/>
+  <polygon points="120,56 128,26 98,42" fill="#7D5A44" stroke="#1A1616" stroke-width="3"/>
+  <!-- Owl Head -->
+  <ellipse cx="80" cy="78" rx="44" ry="40" fill="#8C654C" stroke="#1A1616" stroke-width="3"/>
+  <!-- Facial Discs -->
+  <circle cx="62" cy="76" r="20" fill="#FAF2EA" stroke="#1A1616" stroke-width="2.4"/>
+  <circle cx="98" cy="76" r="20" fill="#FAF2EA" stroke="#1A1616" stroke-width="2.4"/>
+  <!-- Eyes -->
+  <circle cx="62" cy="76" r="9" fill="#E3A73E" stroke="#1A1616" stroke-width="2"/>
+  <circle cx="62" cy="76" r="4.5" fill="#1A1616"/>
+  <circle cx="64" cy="74" r="1.8" fill="#FFFFFF"/>
+  <circle cx="98" cy="76" r="9" fill="#E3A73E" stroke="#1A1616" stroke-width="2"/>
+  <circle cx="98" cy="76" r="4.5" fill="#1A1616"/>
+  <circle cx="100" cy="74" r="1.8" fill="#FFFFFF"/>
+  <!-- Beak -->
+  <polygon points="74,85 86,85 80,99" fill="#D98B2B" stroke="#1A1616" stroke-width="2.2"/>
+  <!-- Feather marks -->
+  <path d="M68 48 L74 52 L80 48 L86 52 L92 48" fill="none" stroke="#FAF2EA" stroke-width="2.5"/>
+  <!-- Pocket pen -->
+  <rect x="102" y="132" width="14" height="14" fill="#FFFFFF" stroke="#1A1616" stroke-width="2"/>
+  <line x1="109" y1="124" x2="109" y2="136" stroke="#1A1616" stroke-width="2.5"/>
+</svg>

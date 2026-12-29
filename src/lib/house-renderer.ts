@@ -1,9 +1,4 @@
-import type {
-  AgentProfile,
-  FurnitureItem,
-  HouseTheme,
-  RoomZone,
-} from "@/types/house";
+import type { AgentProfile, AnimalAvatarId, FurnitureItem } from "@/types/house";
 
 export const LOGICAL_W = 960;
 export const LOGICAL_H = 600;
@@ -14,35 +9,17 @@ export interface AgentVisualPos {
   targetX: number;
   targetY: number;
   stepPhase: number;
-  facing: number;
 }
 
-export interface Particle {
+export interface PixelSpark {
   x: number;
   y: number;
   vx: number;
   vy: number;
   life: number;
   maxLife: number;
-  text: string;
+  size: number;
   color: string;
-}
-
-export function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }
 
 export function getAgentTargetPosition(
@@ -58,90 +35,204 @@ export function getAgentTargetPosition(
   if (agent.status === "reading_cabinet" && cabinets.length > 0) {
     const cab = cabinets[0];
     return {
-      x: cab.x + cab.w / 2 + ((index % 3) - 1) * 26,
-      y: cab.y + cab.h + 24,
+      x: cab.x + cab.w / 2 + ((index % 3) - 1) * 24,
+      y: cab.y + cab.h + 28,
     };
   }
   if (agent.status === "working" && desks.length > 0) {
     const desk =
       desks.find((d) => d.id === agent.preferredDeskId) ??
       desks[index % desks.length];
-    return { x: desk.x + desk.w / 2, y: desk.y + desk.h + 16 };
+    return { x: desk.x + desk.w / 2, y: desk.y + 14 };
   }
   if (agent.status === "needs_input" && sofas.length > 0) {
     const sofa = sofas[0];
-    return { x: sofa.x + 36 + (index % 4) * 34, y: sofa.y + sofa.h + 20 };
+    return { x: sofa.x + 40 + (index % 4) * 34, y: sofa.y + sofa.h + 26 };
   }
   if (beds.length > 0) {
     const bed =
       beds.find((b) => b.id === agent.preferredBedId) ??
       beds[index % beds.length];
     return {
-      x: bed.x + bed.w / 2 + ((index % 2) * 14 - 7),
-      y: bed.y + bed.h + 16,
+      x: bed.x + bed.w / 2,
+      y: bed.y + bed.h / 2 + 2,
     };
   }
-  return { x: 140 + index * 70, y: 200 };
+  return { x: 160 + index * 70, y: 240 };
 }
 
-export function drawRoomFloor(
+function pxRect(
   ctx: CanvasRenderingContext2D,
-  r: RoomZone,
-  theme: HouseTheme
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  stroke?: string,
+  lineWidth = 2
 ) {
-  const isOak = theme === "oak";
-  const floorColors: Record<RoomZone["kind"], string> = isOak
-    ? { office: "#ede3cc", bedroom: "#efe7d6", living: "#e8dec6", hallway: "#e5e3d6" }
-    : { office: "#e3e7e6", bedroom: "#e7eaec", living: "#dfe4e2", hallway: "#dadfdd" };
-
-  ctx.fillStyle = floorColors[r.kind];
-  roundRect(ctx, r.x, r.y, r.w, r.h, 8);
-  ctx.fill();
-
-  ctx.save();
-  ctx.strokeStyle = isOak ? "rgba(130, 102, 62, 0.13)" : "rgba(62, 82, 84, 0.12)";
-  ctx.lineWidth = 1;
-  for (let py = r.y + 22; py < r.y + r.h; py += 22) {
-    ctx.beginPath();
-    ctx.moveTo(r.x + 2, py);
-    ctx.lineTo(r.x + r.w - 2, py);
-    ctx.stroke();
+  ctx.fillStyle = fill;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.strokeRect(
+      Math.round(x) + 0.5,
+      Math.round(y) + 0.5,
+      Math.round(w) - 1,
+      Math.round(h) - 1
+    );
   }
-  ctx.restore();
-
-  if (r.kind === "living") {
-    ctx.fillStyle = isOak ? "#d7c9ae" : "#cfd9d4";
-    roundRect(ctx, r.x + 28, r.y + 42, Math.min(260, r.w - 60), Math.min(130, r.h - 65), 10);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(36, 84, 66, 0.25)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  } else if (r.kind === "bedroom") {
-    ctx.fillStyle = isOak ? "#e1d7c5" : "#d5dce0";
-    roundRect(ctx, r.x + 22, r.y + 38, r.w - 44, r.h - 62, 10);
-    ctx.fill();
-  }
-
-  ctx.strokeStyle = "#2b4b3d";
-  ctx.lineWidth = 3;
-  roundRect(ctx, r.x, r.y, r.w, r.h, 8);
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(24, 55, 45, 0.86)";
-  const labelW = Math.min(r.w - 16, r.name.length * 7.2 + 20);
-  roundRect(ctx, r.x + 12, r.y + 10, labelW, 22, 6);
-  ctx.fill();
-  ctx.fillStyle = "#fffef9";
-  ctx.font = "600 11px system-ui, sans-serif";
-  ctx.fillText(r.name, r.x + 21, r.y + 25);
 }
 
-export function drawFurnitureItem(
+export function drawHouseBackdrop(
+  ctx: CanvasRenderingContext2D,
+  houseName: string,
+  tick: number,
+  motionPaused: boolean
+) {
+  // Outer architectural charcoal matte frame (reminiscent of agent-office studio frame)
+  pxRect(ctx, 0, 0, LOGICAL_W, LOGICAL_H, "#1f1b1b");
+
+  // Red shingled architectural roof header bar across the top of the house
+  pxRect(ctx, 20, 12, LOGICAL_W - 40, 32, "#c4252d", "#181414", 2);
+  ctx.fillStyle = "#991a21";
+  for (let rx = 24; rx < LOGICAL_W - 28; rx += 28) {
+    ctx.fillRect(rx, 14, 14, 12);
+    ctx.fillRect(rx + 14, 28, 14, 12);
+  }
+  // Brick Chimney cap on upper right
+  pxRect(ctx, 816, 4, 58, 36, "#423737", "#181414", 2);
+  pxRect(ctx, 810, 4, 70, 10, "#c4252d", "#181414", 2);
+
+  // Interior Back Plaster Wall (y: 44..122)
+  pxRect(ctx, 28, 44, LOGICAL_W - 56, 78, "#efeae4", "#241f1f", 2);
+  // Subtle plaster masonry speckles
+  ctx.fillStyle = "#e3dcd4";
+  for (let wx = 44; wx < LOGICAL_W - 44; wx += 48) {
+    ctx.fillRect(wx, 54, 10, 3);
+    ctx.fillRect(wx + 22, 82, 8, 3);
+  }
+  // Dark wall baseboard
+  pxRect(ctx, 28, 114, LOGICAL_W - 56, 8, "#5c4d49");
+
+  // Entrance Door (left wall, inspired by agent-office studio-office.png)
+  pxRect(ctx, 52, 54, 42, 68, "#5c3f2e", "#1c1818", 2);
+  pxRect(ctx, 58, 60, 30, 24, "#8a6246", "#2a1e17", 1.5);
+  pxRect(ctx, 58, 90, 30, 24, "#755139", "#2a1e17", 1.5);
+  pxRect(ctx, 82, 87, 5, 5, "#e6c678");
+
+  // Pixel Wall Clock
+  pxRect(ctx, 118, 62, 24, 24, "#ffffff", "#1c1818", 2);
+  ctx.fillStyle = "#1c1818";
+  ctx.fillRect(129, 67, 2, 8);
+  ctx.fillStyle = "#c4252d";
+  const handX = motionPaused ? 6 : Math.round(Math.cos(tick * 0.02) * 5);
+  ctx.fillRect(130, 73, Math.max(2, Math.abs(handX)), 2);
+
+  // Two Framed Daylight Windows
+  for (const wx of [224, 624]) {
+    pxRect(ctx, wx, 56, 112, 46, "#b8d4e0", "#241f1f", 2);
+    pxRect(ctx, wx + 4, 60, 48, 38, "#d4e8f0");
+    pxRect(ctx, wx + 58, 60, 50, 38, "#cce2ec");
+    // Crisp window sill & mullions
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(wx + 12, 66, 8, 22);
+    ctx.fillRect(wx + 66, 66, 8, 22);
+    pxRect(ctx, wx - 4, 100, 120, 6, "#d9d0c7", "#241f1f", 1.5);
+  }
+
+  // Central Architectural Wall Plaque ("AGENTS HOUSE")
+  pxRect(ctx, 354, 56, 252, 46, "#1f1b1b", "#c4252d", 2);
+  pxRect(ctx, 360, 62, 240, 34, "#292323");
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 13px monospace";
+  const rawName = (houseName || "AGENTS HOUSE").toUpperCase(); const plaque = rawName.length <= 24 ? rawName : "AGENTS HOUSE";
+  const pw = ctx.measureText(plaque).width;
+  ctx.fillText(plaque, 480 - pw / 2, 83);
+
+  // Light switch plate on right wall
+  pxRect(ctx, 886, 74, 14, 20, "#f7f4f2", "#595050", 1.5);
+  pxRect(ctx, 891, 80, 4, 8, "#c4252d");
+
+  // Rich Textured Horizontal Wood Plank Floor (y: 122..576) — signature pixel-art warmth
+  const floorX = 28;
+  const floorY = 122;
+  const floorW = LOGICAL_W - 56;
+  const floorH = LOGICAL_H - 146;
+  const plankH = 18;
+  const plankTones = ["#9e764f", "#926c47", "#a57d55", "#8c6744"];
+
+  for (let row = 0; row * plankH < floorH; row++) {
+    const py = floorY + row * plankH;
+    const h = Math.min(plankH, floorY + floorH - py);
+    ctx.fillStyle = plankTones[row % plankTones.length];
+    ctx.fillRect(floorX, py, floorW, h);
+
+    // Subtle horizontal plank seam
+    ctx.fillStyle = "#694c31";
+    ctx.fillRect(floorX, py + h - 2, floorW, 2);
+
+    // Vertical staggered plank joints
+    const offset = (row * 67) % 120;
+    for (let jx = floorX + offset; jx < floorX + floorW; jx += 120) {
+      ctx.fillStyle = "#694c31";
+      ctx.fillRect(jx, py, 2, h);
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fillRect(jx + 2, py + 2, 18, 2);
+    }
+  }
+
+  // Crisp interior floor border
+  ctx.strokeStyle = "#181414";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(floorX, floorY, floorW, floorH);
+
+  // Four Harmonious Area Rugs (defining house rooms without harsh boxes)
+  // 1. Work Studio Rug (charcoal-slate with crimson pinstripe)
+  pxRect(ctx, 64, 142, 514, 200, "#464d54", "#23262a", 2);
+  ctx.strokeStyle = "rgba(196, 37, 45, 0.55)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(72, 150, 498, 184);
+
+  // 2. Bedroom Rug (warm linen with red woven border)
+  pxRect(ctx, 616, 142, 296, 200, "#dfd7cf", "#695d56", 2);
+  ctx.strokeStyle = "#c4252d";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(624, 150, 280, 184);
+
+  // 3. Living Room Rug (deep slate with warm border)
+  pxRect(ctx, 64, 384, 340, 158, "#3c434a", "#1e2124", 2);
+  ctx.strokeStyle = "#d9cfc7";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(72, 392, 324, 142);
+
+  // 4. Wardrobe & Drive Archive Runner (crimson-accented hall rug)
+  pxRect(ctx, 550, 382, 364, 160, "#852228", "#2b1214", 2);
+  ctx.strokeStyle = "#f2e6e6";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(558, 390, 348, 144);
+
+  // Subtle architectural zone captions
+  const labels = [
+    { text: "ESTÚDIO DE TRABALHO", x: 76, y: 137 },
+    { text: "DORMITÓRIO", x: 626, y: 137 },
+    { text: "SALA DE ESTAR", x: 76, y: 378 },
+    { text: "GUARDA-ROUPA E ARMÁRIO DRIVE", x: 560, y: 376 },
+  ];
+  ctx.font = "700 10px monospace";
+  for (const lb of labels) {
+    const tw = ctx.measureText(lb.text).width + 12;
+    pxRect(ctx, lb.x, lb.y - 12, tw, 15, "#1f1b1b");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(lb.text, lb.x + 6, lb.y - 1);
+  }
+}
+
+export function drawStudioFurniture(
   ctx: CanvasRenderingContext2D,
   item: FurnitureItem,
   opts: {
-    theme: HouseTheme;
-    lightsOn: boolean;
     motionPaused: boolean;
     tick: number;
     agents: AgentProfile[];
@@ -149,14 +240,14 @@ export function drawFurnitureItem(
     cabinetCount: number;
     wardrobeCount: number;
     isHovered: boolean;
-    isSelectedEdit: boolean;
   }
 ) {
-  const { theme, lightsOn, motionPaused, tick, agents, furniture, cabinetCount, wardrobeCount, isHovered, isSelectedEdit } = opts;
+  const { motionPaused, tick, agents, furniture, cabinetCount, wardrobeCount, isHovered } = opts;
+
   ctx.save();
-  ctx.fillStyle = "rgba(24, 55, 45, 0.14)";
-  roundRect(ctx, item.x + 3, item.y + 5, item.w, item.h, 6);
-  ctx.fill();
+  // Crisp pixel ground shadow
+  ctx.fillStyle = "rgba(18, 14, 14, 0.34)";
+  ctx.fillRect(item.x + 4, item.y + 6, item.w, item.h);
 
   switch (item.kind) {
     case "desk": {
@@ -166,237 +257,188 @@ export function drawFurnitureItem(
           (a.preferredDeskId === item.id ||
             furniture.filter((f) => f.kind === "desk")[0]?.id === item.id)
       );
-      ctx.fillStyle = theme === "oak" ? "#b98952" : "#7c8d94";
-      roundRect(ctx, item.x, item.y, item.w, item.h - 14, 6);
-      ctx.fill();
-      ctx.strokeStyle = "#4b3621";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.fillStyle = "#22342e";
-      roundRect(ctx, item.x + 28, item.y + 7, 54, 24, 3);
-      ctx.fill();
-      ctx.fillStyle = workingHere ? "#45d191" : "#6c857b";
-      roundRect(ctx, item.x + 31, item.y + 10, 48, 17, 2);
-      ctx.fill();
+      // Wooden pixel desk body
+      pxRect(ctx, item.x, item.y + 18, item.w, item.h - 18, "#754c2c", "#1a1412", 2);
+      pxRect(ctx, item.x + 2, item.y + 20, item.w - 4, 8, "#96643c");
+      // Desk legs/front panel
+      pxRect(ctx, item.x + 6, item.y + 44, item.w - 12, 14, "#54351e");
+      // Monitor on right side (just like agent-office desks!)
+      pxRect(ctx, item.x + 64, item.y + 2, 34, 26, "#262323", "#121010", 2);
+      pxRect(
+        ctx,
+        item.x + 68,
+        item.y + 6,
+        26,
+        18,
+        workingHere ? "#2b4d3e" : "#3a3f42"
+      );
+      // Monitor code lines
       if (workingHere) {
-        ctx.fillStyle = "#0e3b28";
-        const offset = motionPaused ? 0 : Math.floor(tick / 12) % 3;
-        ctx.fillRect(item.x + 35, item.y + 13 + offset * 2, 24, 2);
-        ctx.fillRect(item.x + 35, item.y + 18, 34, 2);
-        ctx.fillRect(item.x + 35, item.y + 22, 18, 2);
+        const shift = motionPaused ? 0 : Math.floor(tick / 14) % 3;
+        ctx.fillStyle = "#76e8a6";
+        ctx.fillRect(item.x + 71, item.y + 9 + shift * 2, 16, 2);
+        ctx.fillStyle = "#f2797f";
+        ctx.fillRect(item.x + 71, item.y + 15, 19, 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(item.x + 71, item.y + 20, 12, 2);
+      } else {
+        ctx.fillStyle = "#5b6369";
+        ctx.fillRect(item.x + 71, item.y + 11, 14, 2);
+        ctx.fillRect(item.x + 71, item.y + 16, 10, 2);
       }
-      ctx.fillStyle = "#ecefdf";
-      ctx.fillRect(item.x + 38, item.y + 35, 34, 8);
-      ctx.fillStyle = "#fffef9";
-      ctx.beginPath();
-      ctx.arc(item.x + 93, item.y + 24, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#5c3b21";
-      ctx.beginPath();
-      ctx.arc(item.x + 93, item.y + 24, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#245442";
-      roundRect(ctx, item.x + 40, item.y + item.h - 15, 32, 14, 5);
-      ctx.fill();
+      // Small desk succulent on left corner
+      pxRect(ctx, item.x + 8, item.y + 12, 12, 10, "#b85537", "#1a1412", 1.5);
+      pxRect(ctx, item.x + 6, item.y + 5, 16, 8, "#478a52", "#1a1412", 1.5);
+      // Keyboard
+      pxRect(ctx, item.x + 28, item.y + 28, 30, 8, "#dad4ce", "#1a1412", 1.5);
       break;
     }
+
     case "bed": {
-      ctx.fillStyle = "#8a623c";
-      roundRect(ctx, item.x, item.y, item.w, item.h, 7);
-      ctx.fill();
-      ctx.fillStyle = "#fffef9";
-      roundRect(ctx, item.x + 5, item.y + 6, item.w - 10, item.h - 12, 4);
-      ctx.fill();
-      ctx.fillStyle = "#f1eada";
-      roundRect(ctx, item.x + 10, item.y + 10, 42, 18, 5);
-      ctx.fill();
-      roundRect(ctx, item.x + item.w - 52, item.y + 10, 42, 18, 5);
-      ctx.fill();
-      ctx.fillStyle = "#3f705c";
-      roundRect(ctx, item.x + 6, item.y + 32, item.w - 12, item.h - 38, 4);
-      ctx.fill();
-      ctx.fillStyle = "#edcb83";
-      ctx.fillRect(item.x + 6, item.y + 32, item.w - 12, 6);
+      // Dark wood frame
+      pxRect(ctx, item.x, item.y, item.w, item.h, "#593822", "#1a1412", 2);
+      // Crisp white mattress
+      pxRect(ctx, item.x + 5, item.y + 6, item.w - 10, item.h - 12, "#ffffff", "#262020", 1.5);
+      // Pillows
+      pxRect(ctx, item.x + 10, item.y + 10, 38, 16, "#f7f4f2", "#877c7c", 1.5);
+      pxRect(ctx, item.x + item.w - 48, item.y + 10, 38, 16, "#f7f4f2", "#877c7c", 1.5);
+      // Signature Crimson-and-White Quilt
+      pxRect(ctx, item.x + 6, item.y + 30, item.w - 12, item.h - 36, "#c4252d", "#751117", 1.5);
+      // Crisp white quilt fold stripe
+      pxRect(ctx, item.x + 6, item.y + 30, item.w - 12, 7, "#ffffff");
+      ctx.fillStyle = "#991a21";
+      ctx.fillRect(item.x + 12, item.y + 44, item.w - 24, 4);
+      ctx.fillRect(item.x + 12, item.y + 54, item.w - 24, 4);
       break;
     }
+
     case "wardrobe": {
-      ctx.fillStyle = "#6e4b2c";
-      roundRect(ctx, item.x, item.y, item.w, item.h, 7);
-      ctx.fill();
-      ctx.strokeStyle = "#3d2714";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = "#8c6139";
-      roundRect(ctx, item.x + 8, item.y + 8, item.w / 2 - 11, item.h - 16, 4);
-      ctx.fill();
-      roundRect(ctx, item.x + item.w / 2 + 3, item.y + 8, item.w / 2 - 11, item.h - 16, 4);
-      ctx.fill();
-      ctx.fillStyle = "#edcb83";
-      ctx.beginPath();
-      ctx.arc(item.x + item.w / 2 - 7, item.y + item.h / 2, 3.5, 0, Math.PI * 2);
-      ctx.arc(item.x + item.w / 2 + 7, item.y + item.h / 2, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#18372d";
-      ctx.font = "700 10px system-ui, sans-serif";
-      ctx.fillText(`GUARDA-ROUPA (${wardrobeCount})`, item.x + 4, item.y - 6);
+      // Carved Mahogany Wardrobe
+      pxRect(ctx, item.x, item.y, item.w, item.h, "#5c3923", "#181414", 2);
+      pxRect(ctx, item.x + 4, item.y + 4, item.w - 8, 8, "#7d5034");
+      // Double doors
+      pxRect(ctx, item.x + 8, item.y + 16, item.w / 2 - 11, item.h - 28, "#75492d", "#24170f", 2);
+      pxRect(ctx, item.x + item.w / 2 + 3, item.y + 16, item.w / 2 - 11, item.h - 28, "#75492d", "#24170f", 2);
+      // Door moldings & crimson/brass handles
+      pxRect(ctx, item.x + 14, item.y + 22, item.w / 2 - 23, item.h - 40, "#875738");
+      pxRect(ctx, item.x + item.w / 2 + 9, item.y + 22, item.w / 2 - 23, item.h - 40, "#875738");
+      pxRect(ctx, item.x + item.w / 2 - 8, item.y + 46, 4, 10, "#e8c468");
+      pxRect(ctx, item.x + item.w / 2 + 4, item.y + 46, 4, 10, "#e8c468");
+      // Crisp dark nameplate
+      pxRect(ctx, item.x, item.y + item.h + 4, item.w, 18, "#1a1616");
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 10px monospace";
+      ctx.fillText(`GUARDA-ROUPA (${wardrobeCount})`, item.x + 8, item.y + item.h + 16);
       break;
     }
+
     case "cabinet": {
-      ctx.fillStyle = "#245442";
-      roundRect(ctx, item.x, item.y, item.w, item.h, 7);
-      ctx.fill();
-      ctx.strokeStyle = "#163b30";
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      // Signature Red & White Drive Cabinet
+      pxRect(ctx, item.x, item.y, item.w, item.h, "#ffffff", "#181414", 2);
+      pxRect(ctx, item.x, item.y, item.w, 12, "#c4252d", "#181414", 2);
       for (let i = 0; i < 3; i++) {
-        const dy = item.y + 8 + i * 24;
-        ctx.fillStyle = "#346e58";
-        roundRect(ctx, item.x + 9, dy, item.w - 18, 20, 3);
-        ctx.fill();
-        ctx.fillStyle = "#fffef9";
-        ctx.fillRect(item.x + 18, dy + 4, 32, 10);
-        ctx.fillStyle = "#edcb83";
-        ctx.fillRect(item.x + item.w - 38, dy + 8, 18, 4);
+        const dy = item.y + 16 + i * 24;
+        pxRect(ctx, item.x + 8, dy, item.w - 16, 20, "#f5f1ee", "#423a3a", 1.5);
+        // Red index tag + dark handle
+        pxRect(ctx, item.x + 14, dy + 5, 22, 8, i === 0 ? "#c4252d" : "#262121");
+        pxRect(ctx, item.x + item.w - 34, dy + 7, 16, 5, "#1a1616");
       }
-      ctx.fillStyle = "#18372d";
-      ctx.font = "700 10px system-ui, sans-serif";
-      ctx.fillText(`ARMÁRIO DRIVE (${cabinetCount})`, item.x + 4, item.y - 6);
+      pxRect(ctx, item.x, item.y + item.h + 4, item.w, 18, "#c4252d");
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 10px monospace";
+      ctx.fillText(`ARMÁRIO DRIVE (${cabinetCount})`, item.x + 6, item.y + item.h + 16);
       break;
     }
+
     case "sofa": {
-      ctx.fillStyle = "#486b5c";
-      roundRect(ctx, item.x, item.y, item.w, item.h, 12);
-      ctx.fill();
-      ctx.fillStyle = "#2d4f40";
-      roundRect(ctx, item.x + 6, item.y + 4, item.w - 12, 20, 7);
-      ctx.fill();
-      ctx.fillStyle = "#628c79";
+      // Plush Charcoal Pixel Sofa with Red Cushion
+      pxRect(ctx, item.x, item.y, item.w, item.h, "#2b3036", "#141618", 2);
+      pxRect(ctx, item.x + 8, item.y + 6, item.w - 16, 20, "#3b424a", "#141618", 1.5);
       const cw = (item.w - 28) / 3;
       for (let i = 0; i < 3; i++) {
-        roundRect(ctx, item.x + 10 + i * (cw + 4), item.y + 27, cw, item.h - 36, 6);
-        ctx.fill();
+        pxRect(ctx, item.x + 10 + i * (cw + 4), item.y + 28, cw, item.h - 36, "#49525c", "#1c2024", 1.5);
       }
-      ctx.fillStyle = "#edcb83";
-      roundRect(ctx, item.x + 16, item.y + 22, 22, 18, 5);
-      ctx.fill();
+      // Red Accent Pillow & White Cushion
+      pxRect(ctx, item.x + 16, item.y + 22, 22, 18, "#c4252d", "#181414", 1.5);
+      pxRect(ctx, item.x + item.w - 38, item.y + 24, 18, 16, "#f7f4f2", "#181414", 1.5);
       break;
     }
+
     case "coffee": {
-      ctx.fillStyle = "#8a623c";
-      roundRect(ctx, item.x, item.y, item.w, item.h, 6);
-      ctx.fill();
-      ctx.fillStyle = "#303b37";
-      roundRect(ctx, item.x + 10, item.y + 8, 30, 34, 4);
-      ctx.fill();
-      ctx.fillStyle = "#edcb83";
-      ctx.fillRect(item.x + 16, item.y + 14, 18, 6);
-      ctx.fillStyle = "#fffef9";
-      ctx.beginPath();
-      ctx.arc(item.x + 60, item.y + 20, 7, 0, Math.PI * 2);
-      ctx.arc(item.x + 60, item.y + 40, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#5c3b21";
-      ctx.beginPath();
-      ctx.arc(item.x + 60, item.y + 20, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      // Pixel Espresso Cart
+      pxRect(ctx, item.x, item.y, item.w, item.h, "#69452a", "#1a1412", 2);
+      pxRect(ctx, item.x + 10, item.y + 8, 28, 32, "#242020", "#121010", 2);
+      pxRect(ctx, item.x + 14, item.y + 12, 20, 10, "#c4252d");
+      // Porcelain Mugs
+      pxRect(ctx, item.x + 52, item.y + 14, 14, 12, "#ffffff", "#1a1412", 1.5);
+      pxRect(ctx, item.x + 55, item.y + 17, 8, 6, "#54341c");
+      pxRect(ctx, item.x + 52, item.y + 34, 14, 12, "#ffffff", "#1a1412", 1.5);
+      pxRect(ctx, item.x + 55, item.y + 37, 8, 6, "#54341c");
       break;
     }
+
     case "plant": {
-      ctx.fillStyle = "#a35b3a";
-      ctx.beginPath();
-      ctx.arc(item.x + item.w / 2, item.y + item.h / 2 + 6, 16, 0, Math.PI * 2);
-      ctx.fill();
-      const leaves = [[-11, -7], [11, -7], [0, -14], [-12, 7], [12, 7], [0, 3]];
-      ctx.fillStyle = "#3b7a57";
-      for (const [lx, ly] of leaves) {
-        ctx.beginPath();
-        ctx.ellipse(item.x + item.w / 2 + lx, item.y + item.h / 2 + ly, 10, 6, lx * 0.08, 0, Math.PI * 2);
-        ctx.fill();
+      // Crisp Pixel Potted Monstera (echoing agent-office corner plant)
+      pxRect(ctx, item.x + 10, item.y + 30, 28, 24, "#ffffff", "#181414", 2);
+      pxRect(ctx, item.x + 10, item.y + 30, 28, 6, "#c4252d");
+      const clusters = [
+        [8, 10, 18, 14],
+        [22, 6, 18, 14],
+        [14, 18, 20, 14],
+        [4, 20, 14, 12],
+        [28, 18, 14, 12],
+      ];
+      for (const [lx, ly, lw, lh] of clusters) {
+        pxRect(ctx, item.x + lx, item.y + ly, lw, lh, "#2f7545", "#14261a", 1.5);
       }
+      ctx.fillStyle = "#54a86c";
+      ctx.fillRect(item.x + 14, item.y + 12, 8, 4);
+      ctx.fillRect(item.x + 26, item.y + 10, 8, 4);
       break;
     }
-    case "whiteboard": {
-      ctx.fillStyle = "#fffef9";
-      roundRect(ctx, item.x, item.y, item.w, item.h, 5);
-      ctx.fill();
-      ctx.strokeStyle = "#245442";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.fillStyle = "#edcb83";
-      ctx.fillRect(item.x + 10, item.y + 10, 22, 16);
-      ctx.fillStyle = "#a8d0ef";
-      ctx.fillRect(item.x + 38, item.y + 10, 22, 16);
-      ctx.fillStyle = "#c9e2d2";
-      ctx.fillRect(item.x + 66, item.y + 10, 22, 16);
-      break;
-    }
+
     case "bookshelf": {
-      ctx.fillStyle = "#7a5330";
-      roundRect(ctx, item.x, item.y, item.w, item.h, 5);
-      ctx.fill();
-      const bookColors = ["#245442", "#edcb83", "#8d4336", "#2e5f8a", "#6b4c8c"];
+      pxRect(ctx, item.x, item.y, item.w, item.h, "#634027", "#181414", 2);
+      const spines = ["#c4252d", "#ffffff", "#2f5f78", "#d99f38", "#3a6e4c"];
       for (let row = 0; row < 3; row++) {
-        const ry = item.y + 10 + row * 24;
+        const ry = item.y + 10 + row * 26;
+        pxRect(ctx, item.x + 6, ry + 18, item.w - 12, 4, "#3d2515");
         for (let b = 0; b < 5; b++) {
-          ctx.fillStyle = bookColors[(row + b) % bookColors.length];
-          ctx.fillRect(item.x + 8 + b * 12, ry, 9, 18);
+          pxRect(ctx, item.x + 8 + b * 10, ry, 8, 18, spines[(row + b) % spines.length], "#181414", 1);
         }
       }
       break;
     }
-    case "lamp": {
-      ctx.fillStyle = lightsOn ? "#f7de94" : "#8b8e85";
-      ctx.beginPath();
-      ctx.arc(item.x + item.w / 2, item.y + item.h / 2, item.w / 2 - 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#a16c24";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      if (lightsOn) {
-        ctx.fillStyle = "rgba(237, 203, 131, 0.28)";
-        ctx.beginPath();
-        ctx.arc(item.x + item.w / 2, item.y + item.h / 2, item.w * 0.95, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      break;
-    }
+
     case "cat_bed": {
-      ctx.fillStyle = "#d9c4a3";
-      ctx.beginPath();
-      ctx.ellipse(item.x + 26, item.y + 24, 24, 18, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#d97a38";
-      ctx.beginPath();
-      ctx.ellipse(item.x + 26, item.y + 24, 14, 11, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(item.x + 15, item.y + 18);
-      ctx.lineTo(item.x + 13, item.y + 9);
-      ctx.lineTo(item.x + 22, item.y + 14);
-      ctx.moveTo(item.x + 30, item.y + 14);
-      ctx.lineTo(item.x + 37, item.y + 9);
-      ctx.lineTo(item.x + 36, item.y + 18);
-      ctx.fill();
-      ctx.fillStyle = "#18372d";
-      ctx.fillRect(item.x + 20, item.y + 21, 2.5, 2.5);
-      ctx.fillRect(item.x + 28, item.y + 21, 2.5, 2.5);
+      // Pixel Ginger Cat (Pipoca) on white-red cushion
+      pxRect(ctx, item.x + 2, item.y + 10, 50, 32, "#f7f4f2", "#181414", 2);
+      pxRect(ctx, item.x + 6, item.y + 14, 42, 24, "#f5dedf");
+      // Cat body & ears
+      pxRect(ctx, item.x + 14, item.y + 16, 26, 18, "#d97a32", "#181414", 2);
+      pxRect(ctx, item.x + 14, item.y + 10, 7, 7, "#d97a32", "#181414", 1.5);
+      pxRect(ctx, item.x + 33, item.y + 10, 7, 7, "#d97a32", "#181414", 1.5);
+      const blink = !motionPaused && tick % 180 > 170;
+      ctx.fillStyle = "#181414";
+      ctx.fillRect(item.x + 20, item.y + 22, 3, blink ? 1 : 3);
+      ctx.fillRect(item.x + 31, item.y + 22, 3, blink ? 1 : 3);
       break;
     }
   }
 
-  if (isHovered || isSelectedEdit) {
-    ctx.strokeStyle = isSelectedEdit ? "#a63228" : "#a16c24";
-    ctx.lineWidth = 2.5;
-    roundRect(ctx, item.x - 3, item.y - 3, item.w + 6, item.h + 6, 8);
-    ctx.stroke();
+  if (isHovered) {
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(item.x - 3, item.y - 3, item.w + 6, item.h + 6);
   }
   ctx.restore();
 }
 
-export function drawAgentSprite(
+export function drawIllustratedAgentOnFloor(
   ctx: CanvasRenderingContext2D,
   agent: AgentProfile,
   pos: AgentVisualPos,
+  imageCache: Map<AnimalAvatarId, HTMLImageElement>,
   opts: { motionPaused: boolean; tick: number; isSelected: boolean; isHovered: boolean }
 ) {
   const { motionPaused, tick, isSelected, isHovered } = opts;
@@ -405,12 +447,11 @@ export function drawAgentSprite(
   const dist = Math.hypot(dx, dy);
 
   let walking = false;
-  if (!motionPaused && dist > 1.8) {
-    const speed = 2.4;
+  if (!motionPaused && dist > 1.6) {
+    const speed = 2.6;
     pos.x += (dx / dist) * Math.min(speed, dist);
     pos.y += (dy / dist) * Math.min(speed, dist);
-    pos.stepPhase += 0.22;
-    pos.facing = dx >= 0 ? 1 : -1;
+    pos.stepPhase += 0.24;
     walking = true;
   } else if (motionPaused) {
     pos.x = pos.targetX;
@@ -420,112 +461,94 @@ export function drawAgentSprite(
   const bob = motionPaused
     ? 0
     : walking
-      ? Math.abs(Math.sin(pos.stepPhase)) * -4
-      : Math.sin(tick * 0.06 + pos.stepPhase) * 1.4;
+      ? Math.abs(Math.sin(pos.stepPhase)) * -5
+      : Math.sin(tick * 0.06 + pos.stepPhase) * 1.5;
 
   ctx.save();
-  ctx.translate(pos.x, pos.y);
+  ctx.translate(Math.round(pos.x), Math.round(pos.y));
 
+  // Ground shadow
+  ctx.fillStyle = "rgba(18, 14, 14, 0.35)";
+  ctx.fillRect(-19, 10, 38, 8);
+
+  // Crisp square architectural frame holding the Illustrated Animal Avatar!
+  const size = 44;
+  const topY = -30 + Math.round(bob);
+  const borderCol =
+    isSelected || isHovered
+      ? "#c4252d"
+      : agent.status === "working"
+        ? "#c4252d"
+        : "#1a1616";
+
+  pxRect(ctx, -size / 2 - 2, topY - 2, size + 4, size + 4, "#ffffff", borderCol, 2.5);
+
+  const img = imageCache.get(agent.animalId);
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, -size / 2, topY, size, size);
+  } else {
+    pxRect(ctx, -size / 2, topY, size, size, "#faf1f1");
+  }
+
+  // Pixel Alert "!" Bubble when awaiting human input (direct homage to agent-office!)
   if (agent.status === "needs_input") {
-    const pulse = motionPaused ? 26 : 24 + Math.sin(tick * 0.12) * 4;
-    ctx.fillStyle = "rgba(237, 203, 131, 0.45)";
-    ctx.beginPath();
-    ctx.arc(0, 0, pulse, 0, Math.PI * 2);
-    ctx.fill();
+    const bounce = motionPaused ? 0 : Math.round(Math.sin(tick * 0.14) * 3);
+    pxRect(ctx, 14, topY - 22 + bounce, 18, 18, "#f5dedf", "#c4252d", 2);
+    ctx.fillStyle = "#c4252d";
+    ctx.fillRect(22, topY - 18 + bounce, 2, 7);
+    ctx.fillRect(22, topY - 9 + bounce, 2, 2);
+  } else if (agent.status === "working" || agent.status === "reading_cabinet") {
+    const dots = motionPaused ? "..." : ".".repeat((Math.floor(tick / 16) % 3) + 1);
+    pxRect(ctx, 12, topY - 18, 24, 15, "#c4252d", "#181414", 1.5);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 10px monospace";
+    ctx.fillText(dots, 16, topY - 7);
   }
 
-  if (isSelected || isHovered) {
-    ctx.strokeStyle = isSelected ? "#a16c24" : "#245442";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 12, 18, 8, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = "rgba(24, 55, 45, 0.2)";
-  ctx.beginPath();
-  ctx.ellipse(0, 12, 13, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  const footOffset = walking ? Math.sin(pos.stepPhase) * 3 : 0;
-  ctx.fillStyle = "#1d2c26";
-  ctx.fillRect(-7, 7 + footOffset, 5, 5);
-  ctx.fillRect(2, 7 - footOffset, 5, 5);
-
-  ctx.fillStyle = agent.avatar.shirt;
-  roundRect(ctx, -11, -8 + bob, 22, 18, 6);
-  ctx.fill();
-  ctx.fillStyle = agent.avatar.accent;
-  ctx.fillRect(-4, -8 + bob, 8, 5);
-
-  ctx.fillStyle = agent.avatar.skin;
-  ctx.beginPath();
-  ctx.arc(0, -16 + bob, 10, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = agent.avatar.hair;
-  ctx.beginPath();
-  ctx.arc(0, -18 + bob, 10.2, Math.PI, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(-10, -20 + bob, 20, 4);
-
-  ctx.fillStyle = "#18372d";
-  ctx.fillRect(-4, -16 + bob, 2.3, 2.5);
-  ctx.fillRect(2, -16 + bob, 2.3, 2.5);
+  // Crisp Dark Studio Nameplate beneath agent (exact visual rhythm of agent-office!)
+  const statusLabel =
+    agent.status === "reading_cabinet"
+      ? "Lendo Armário"
+      : agent.status === "working"
+        ? "Trabalhando"
+        : agent.status === "needs_input"
+          ? "Aguardando"
+          : agent.status === "error"
+            ? "Erro"
+            : "Descansando";
 
   const statusColor =
     agent.status === "working" || agent.status === "reading_cabinet"
-      ? "#245442"
+      ? "#76e8a6"
       : agent.status === "needs_input"
-        ? "#b07419"
+        ? "#f5b064"
         : agent.status === "error"
-          ? "#a63228"
-          : "#6b7d70";
+          ? "#f2797f"
+          : "#bfb6b4";
 
-  ctx.font = "700 11px system-ui, sans-serif";
-  const textW = ctx.measureText(agent.name).width;
-  const pillW = textW + 22;
-  ctx.fillStyle = "rgba(255, 254, 249, 0.94)";
-  roundRect(ctx, -pillW / 2, 17, pillW, 19, 9);
-  ctx.fill();
-  ctx.strokeStyle = isSelected ? "#a16c24" : "#cfd6c7";
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
+  ctx.font = "700 10.5px system-ui, sans-serif";
+  const nameW = ctx.measureText(agent.name).width;
+  ctx.font = "600 9.5px monospace";
+  const stW = ctx.measureText(statusLabel).width;
+  const cardW = Math.max(76, Math.max(nameW, stW) + 18);
+
+  pxRect(
+    ctx,
+    -cardW / 2,
+    18,
+    cardW,
+    28,
+    "#1d1919",
+    isSelected ? "#c4252d" : "#423a3a",
+    isSelected ? 2 : 1.5
+  );
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 10.5px system-ui, sans-serif";
+  ctx.fillText(agent.name, -nameW / 2, 30);
 
   ctx.fillStyle = statusColor;
-  ctx.beginPath();
-  ctx.arc(-pillW / 2 + 9, 26.5, 3.8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#18372d";
-  ctx.fillText(agent.name, -pillW / 2 + 16, 30);
-
-  if (agent.status === "working" || agent.status === "reading_cabinet") {
-    const bubble =
-      agent.status === "reading_cabinet"
-        ? "Lendo Armário..."
-        : motionPaused
-          ? "Trabalhando"
-          : `Trabalhando${".".repeat((Math.floor(tick / 18) % 3) + 1)}`;
-    ctx.font = "600 10px system-ui, sans-serif";
-    const bw = ctx.measureText(bubble).width + 14;
-    ctx.fillStyle = "#245442";
-    roundRect(ctx, -bw / 2, -46 + bob, bw, 18, 6);
-    ctx.fill();
-    ctx.fillStyle = "#fffef9";
-    ctx.fillText(bubble, -bw / 2 + 7, -34 + bob);
-  } else if (agent.status === "needs_input") {
-    ctx.fillStyle = "#b07419";
-    roundRect(ctx, -44, -46 + bob, 88, 18, 6);
-    ctx.fill();
-    ctx.fillStyle = "#fffef9";
-    ctx.font = "700 10px system-ui, sans-serif";
-    ctx.fillText("Precisa de você!", -37, -34 + bob);
-  } else if (agent.status === "idle" && !walking) {
-    const zOff = motionPaused ? 0 : Math.sin(tick * 0.05) * 3;
-    ctx.fillStyle = "rgba(82, 99, 87, 0.85)";
-    ctx.font = "700 10px system-ui, sans-serif";
-    ctx.fillText("z z", 12, -26 + zOff);
-  }
+  ctx.font = "600 9.5px monospace";
+  ctx.fillText(statusLabel, -stW / 2, 42);
 
   ctx.restore();
 }

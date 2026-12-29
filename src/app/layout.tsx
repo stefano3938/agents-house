@@ -1,21 +1,29 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
+  weight: ["500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-plex-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
   title: "Agents House — Casa Interativa de Agentes de IA",
   description:
-    "Ambiente visual estilo pixel-art para visualizar, organizar e delegar tarefas a agentes de IA com Armário (Drive local), Guarda-Roupa de skills, governança ética e integração MCP (OpenCode, Codex e Antigravity).",
+    "Ambiente visual interativo para criar, visualizar e delegar funções para agentes de IA dentro de uma casa com Armário (Drive local), Guarda-Roupa, governança ética e servidor MCP.",
 };
 
 export default function RootLayout({
@@ -24,7 +32,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html
+      lang="pt-BR"
+      className={`${spaceGrotesk.variable} ${plexSans.variable} ${plexMono.variable}`}
+    >
       <body className="min-h-screen antialiased">
         <a href="#main-content" className="skip-link">
           Pular para o conteúdo principal

@@ -1,17 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  Archive,
-  CheckCircle2,
-  Copy,
-  GitBranch,
-  Loader2,
-  Play,
-  ShieldAlert,
-  Sparkles,
-} from "lucide-react";
 import type {
   AgentProfile,
   CabinetFile,
@@ -21,6 +10,14 @@ import type {
 } from "@/types/house";
 import { inspectPromptGovernance } from "@/lib/governance";
 import { PROVIDER_CATALOG } from "@/lib/house-presets";
+import {
+  IconAlert,
+  IconCabinet,
+  IconChain,
+  IconCheck,
+  IconCopy,
+  IconDelegate,
+} from "./HouseIcons";
 
 interface TaskDelegationPanelProps {
   agents: AgentProfile[];
@@ -149,35 +146,43 @@ export function TaskDelegationPanel({
 
   const activeTask =
     tasks.find((t) => t.id === selectedTaskId) ?? tasks[0] ?? null;
-
   const activeProviderName = PROVIDER_CATALOG[providers.defaultProvider].shortName;
 
   return (
     <div className="space-y-4">
-      <form onSubmit={handleSubmit} className="ah-card p-4 space-y-3">
+      <form onSubmit={handleSubmit} className="ah-card-roof p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex border" style={{ borderColor: "var(--line-strong)" }}>
             <button
               type="button"
               onClick={() => setMode("single")}
-              className={mode === "single" ? "ah-btn-primary !min-h-[34px] !px-3 text-xs" : "ah-btn-secondary !min-h-[34px] !px-3 text-xs"}
+              className="px-3 py-1.5 text-xs font-semibold border-r cursor-pointer flex items-center gap-1.5"
+              style={{
+                borderColor: "var(--line-strong)",
+                background: mode === "single" ? "var(--brand-red)" : "var(--white)",
+                color: mode === "single" ? "var(--white)" : "var(--ink)",
+              }}
             >
-              <Sparkles className="w-3.5 h-3.5" /> 1 Agente
+              <IconDelegate size={14} /> 1 Agente
             </button>
             <button
               type="button"
               onClick={() => setMode("chain")}
-              className={mode === "chain" ? "ah-btn-primary !min-h-[34px] !px-3 text-xs" : "ah-btn-secondary !min-h-[34px] !px-3 text-xs"}
+              className="px-3 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+              style={{
+                background: mode === "chain" ? "var(--brand-red)" : "var(--white)",
+                color: mode === "chain" ? "var(--white)" : "var(--ink)",
+              }}
             >
-              <GitBranch className="w-3.5 h-3.5" /> Cadeia Multi-Agente
+              <IconChain size={14} /> Cadeia Multi-Agente
             </button>
           </div>
           <span
-            className="text-[11px] font-semibold px-2.5 py-1 rounded-full border"
+            className="text-xs font-semibold px-2.5 py-1 border"
             style={{
-              background: "var(--tint-sage)",
-              borderColor: "var(--line-card)",
-              color: "var(--green)",
+              background: "var(--red-50)",
+              borderColor: "var(--red-200)",
+              color: "var(--brand-red)",
             }}
           >
             Motor: {activeProviderName}
@@ -205,7 +210,7 @@ export function TaskDelegationPanel({
         ) : (
           <div>
             <span className="block text-xs font-semibold mb-1.5">
-              Ordem de execução na casa (cada agente recebe a entrega do anterior):
+              Ordem de execução (cada agente recebe a entrega do anterior):
             </span>
             <div className="flex flex-wrap gap-1.5">
               {agents.map((a) => {
@@ -216,11 +221,11 @@ export function TaskDelegationPanel({
                     key={a.id}
                     type="button"
                     onClick={() => toggleChainAgent(a.id)}
-                    className="text-xs px-2.5 py-1.5 rounded-lg border font-medium cursor-pointer"
+                    className="text-xs px-2.5 py-1.5 border font-semibold cursor-pointer"
                     style={{
-                      background: active ? "var(--green)" : "var(--paper)",
-                      color: active ? "#fffef9" : "var(--ink)",
-                      borderColor: active ? "var(--green)" : "var(--line-card)",
+                      background: active ? "var(--brand-red)" : "var(--white)",
+                      color: active ? "var(--white)" : "var(--ink)",
+                      borderColor: active ? "var(--brand-red)" : "var(--line-strong)",
                     }}
                   >
                     {active ? `${idx + 1}. ` : "+ "}
@@ -241,7 +246,7 @@ export function TaskDelegationPanel({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ex.: Relatório de eficiência operacional Q4"
+            placeholder="Ex.: Relatório de eficiência operacional"
             className="ah-input !min-h-[38px] text-sm"
           />
         </div>
@@ -249,9 +254,9 @@ export function TaskDelegationPanel({
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
             <label htmlFor="task-prompt" className="text-xs font-semibold">
-              Instrução / Briefing da tarefa
+              Briefing da tarefa
             </label>
-            <div className="flex gap-1.5">
+            <div className="flex gap-2">
               {SAMPLE_PROMPTS.map((sp, i) => (
                 <button
                   key={sp.title}
@@ -260,8 +265,8 @@ export function TaskDelegationPanel({
                     setTitle(sp.title);
                     setPrompt(sp.prompt);
                   }}
-                  className="text-[11px] underline cursor-pointer"
-                  style={{ color: "var(--green)" }}
+                  className="text-xs underline cursor-pointer font-medium"
+                  style={{ color: "var(--brand-red)" }}
                 >
                   Exemplo {i + 1}
                 </button>
@@ -273,15 +278,14 @@ export function TaskDelegationPanel({
             rows={4}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Descreva o que o(s) agente(s) devem produzir..."
+            placeholder="Descreva o que o agente deve produzir..."
             className="ah-input text-sm"
           />
         </div>
 
-        {/* Cabinet file context selector */}
         <div>
           <span className="block text-xs font-semibold mb-1.5">
-            Arquivos do Armário (Drive) anexados como contexto ({attachedIds.length}):
+            Arquivos do Armário anexados como contexto ({attachedIds.length}):
           </span>
           <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
             {cabinetFiles.map((f) => {
@@ -291,14 +295,14 @@ export function TaskDelegationPanel({
                   key={f.id}
                   type="button"
                   onClick={() => toggleAttach(f.id)}
-                  className="text-[11px] px-2.5 py-1 rounded-md border cursor-pointer flex items-center gap-1"
+                  className="text-xs px-2.5 py-1 border cursor-pointer flex items-center gap-1.5"
                   style={{
-                    background: checked ? "var(--tint-sand)" : "var(--paper)",
-                    borderColor: checked ? "var(--gold-deep)" : "var(--line-card)",
+                    background: checked ? "var(--red-50)" : "var(--white)",
+                    borderColor: checked ? "var(--brand-red)" : "var(--line)",
                     color: "var(--ink)",
                   }}
                 >
-                  <Archive className="w-3 h-3" aria-hidden="true" />
+                  <IconCabinet size={12} />
                   {f.name}
                 </button>
               );
@@ -306,24 +310,23 @@ export function TaskDelegationPanel({
           </div>
         </div>
 
-        {/* Live PII / Ethics warning */}
         {liveGov.report.hasPii && (
           <div
             role="alert"
-            className="p-2.5 rounded-lg border text-xs flex items-start gap-2"
+            className="p-2.5 border text-xs flex items-start gap-2"
             style={{
-              background: "#fdf7e8",
-              borderColor: "var(--gold-deep)",
-              color: "#734b0d",
+              background: "var(--amber-tint)",
+              borderColor: "var(--amber-signal)",
+              color: "#733706",
             }}
           >
-            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+            <IconAlert size={15} className="shrink-0 mt-0.5" />
             <div>
-              <strong>Guarda LGPD/Ética detectou dados sensíveis:</strong>{" "}
+              <strong>Guarda LGPD detectou dados sensíveis:</strong>{" "}
               {liveGov.report.findings.map((f) => `${f.label} (${f.count})`).join(", ")}.{" "}
               {governance.redactPiiAutomatically
                 ? "Eles serão anonimizados automaticamente antes do envio."
-                : "Ative a anonimização na aba Governança ou remova-os manualmente."}
+                : "Ative a anonimização na aba Ética ou remova-os manualmente."}
             </div>
           </div>
         )}
@@ -333,28 +336,21 @@ export function TaskDelegationPanel({
           disabled={isRunning || !prompt.trim()}
           className="ah-btn-primary w-full"
         >
-          {isRunning ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Executando na casa...
-            </>
-          ) : (
-            <>
-              <Play className="w-4 h-4" />
-              {mode === "single" ? "Delegar Tarefa ao Agente" : "Iniciar Cadeia Multi-Agente"}
-            </>
-          )}
+          {isRunning
+            ? "Executando na casa..."
+            : mode === "single"
+              ? "Delegar tarefa ao agente"
+              : "Iniciar cadeia multi-agente"}
         </button>
       </form>
 
-      {/* Task Results & History */}
       <div className="ah-card p-4 space-y-3">
-        <h3 className="font-bold text-sm">
-          Entregas e Histórico ({tasks.length})
-        </h3>
+        <h3 className="font-bold text-sm">Entregas e histórico ({tasks.length})</h3>
 
         {tasks.length === 0 ? (
-          <p className="text-xs py-3" style={{ color: "var(--muted)" }}>
-            Nenhuma tarefa delegada ainda. Use um dos exemplos acima e veja o agente andar até o Armário e depois até a mesa!
+          <p className="text-xs py-2" style={{ color: "var(--muted)" }}>
+            Nenhuma tarefa delegada ainda. Selecione um exemplo acima para acompanhar o agente
+            consultando o Armário e trabalhando na mesa.
           </p>
         ) : (
           <>
@@ -364,12 +360,12 @@ export function TaskDelegationPanel({
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedTaskId(t.id)}
-                  className="text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer truncate max-w-[200px]"
+                  className="text-xs px-2.5 py-1.5 border cursor-pointer truncate max-w-[200px]"
                   style={{
                     background:
-                      activeTask?.id === t.id ? "var(--tint-sage)" : "var(--paper)",
+                      activeTask?.id === t.id ? "var(--red-50)" : "var(--white)",
                     borderColor:
-                      activeTask?.id === t.id ? "var(--green)" : "var(--line-card)",
+                      activeTask?.id === t.id ? "var(--brand-red)" : "var(--line)",
                   }}
                 >
                   {t.agentName}: {t.title}
@@ -379,32 +375,27 @@ export function TaskDelegationPanel({
 
             {activeTask && (
               <div
-                className="p-3.5 rounded-xl border space-y-2.5"
-                style={{ background: "var(--paper)", borderColor: "var(--line-card)" }}
+                className="p-3.5 border space-y-2.5"
+                style={{ background: "var(--surface-page)", borderColor: "var(--line)" }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-bold text-sm">{activeTask.title}</p>
-                    <p className="text-[11px] tabular-nums" style={{ color: "var(--muted)" }}>
-                      {activeTask.agentName} · {activeTask.model} ·{" "}
+                    <p className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+                      {activeTask.agentName} — {activeTask.model} —{" "}
                       {activeTask.tokensReported !== null
                         ? `${activeTask.tokensReported} tokens`
                         : "Tokens: Não reportado"}{" "}
-                      · {activeTask.latencyMs !== null ? `${activeTask.latencyMs} ms` : "—"}
+                      — {activeTask.latencyMs !== null ? `${activeTask.latencyMs} ms` : "—"}
                     </p>
                   </div>
 
                   <span
-                    className="text-[11px] font-bold px-2.5 py-1 rounded-full"
+                    className="text-xs font-bold px-2.5 py-1 border"
                     style={{
-                      background:
-                        activeTask.mode === "simulation"
-                          ? "var(--tint-sand)"
-                          : "var(--tint-sage)",
-                      color:
-                        activeTask.mode === "simulation"
-                          ? "var(--gold-text)"
-                          : "var(--green)",
+                      background: "var(--white)",
+                      borderColor: "var(--brand-red)",
+                      color: "var(--brand-red)",
                     }}
                   >
                     {activeTask.mode === "simulation"
@@ -417,32 +408,29 @@ export function TaskDelegationPanel({
 
                 {activeTask.awaitingApproval && (
                   <div
-                    className="p-2.5 rounded-lg border flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="p-2.5 border flex flex-wrap items-center justify-between gap-2 text-xs"
                     style={{
-                      background: "#fdf7e8",
-                      borderColor: "var(--gold-deep)",
+                      background: "var(--amber-tint)",
+                      borderColor: "var(--amber-signal)",
                     }}
                   >
-                    <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: "#734b0d" }}>
-                      <AlertTriangle className="w-4 h-4" />
-                      Supervisão Humana: confirme para aprovar esta entrega.
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <IconAlert size={14} />
+                      Supervisão humana: confirme para aprovar esta entrega.
                     </span>
                     <button
                       type="button"
                       onClick={() => onApproveTask(activeTask.id)}
                       className="ah-btn-primary !min-h-[32px] !px-3 text-xs"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Aprovar Entrega
+                      <IconCheck size={13} /> Aprovar entrega
                     </button>
                   </div>
                 )}
 
                 <pre
-                  className="text-xs whitespace-pre-wrap font-sans p-3 rounded-lg border max-h-72 overflow-y-auto leading-relaxed"
-                  style={{
-                    background: "var(--paper-bright)",
-                    borderColor: "var(--line)",
-                  }}
+                  className="text-xs whitespace-pre-wrap font-sans p-3 border max-h-72 overflow-y-auto leading-relaxed"
+                  style={{ background: "var(--white)", borderColor: "var(--line)" }}
                 >
                   {activeTask.errorMessage || activeTask.output}
                 </pre>
@@ -453,7 +441,7 @@ export function TaskDelegationPanel({
                     onClick={() => onSaveOutputToCabinet(activeTask)}
                     className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
                   >
-                    <Archive className="w-3.5 h-3.5" /> Salvar no Armário (Drive)
+                    <IconCabinet size={13} /> Salvar no Armário
                   </button>
                   <button
                     type="button"
@@ -463,7 +451,7 @@ export function TaskDelegationPanel({
                     }}
                     className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
                   >
-                    <Copy className="w-3.5 h-3.5" /> Copiar resumo
+                    <IconCopy size={13} /> Copiar resumo
                   </button>
                 </div>
               </div>

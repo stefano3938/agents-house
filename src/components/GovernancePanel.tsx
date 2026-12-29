@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Download, ShieldCheck, ShieldAlert } from "lucide-react";
 import type { AuditEntry, GovernanceSettings } from "@/types/house";
 import { ETHICAL_PRINCIPLES, inspectPromptGovernance } from "@/lib/governance";
+import { IconAlert, IconDownload, IconShield } from "./HouseIcons";
 
 interface GovernancePanelProps {
   governance: GovernanceSettings;
@@ -50,9 +50,9 @@ export function GovernancePanel({
 
   return (
     <div className="space-y-4">
-      <div className="ah-card p-4 space-y-3">
+      <div className="ah-card-roof p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4" style={{ color: "var(--green)" }} />
+          <IconShield size={17} />
           <h3 className="font-bold text-sm">Guardrails de Ética, LGPD e Qualidade</h3>
         </div>
 
@@ -64,10 +64,10 @@ export function GovernancePanel({
               onChange={(e) =>
                 onChangeGovernance({ ...governance, piiGuardEnabled: e.target.checked })
               }
-              className="mt-0.5"
+              className="mt-0.5 accent-[#c4252d]"
             />
             <span>
-              <strong>Detector de PII e Credenciais (LGPD):</strong> identifica CPF, CNPJ, e-mail,
+              <strong>Detector de PII e credenciais (LGPD):</strong> identifica CPF, CNPJ, e-mail,
               telefone, cartão e chaves de API antes de qualquer chamada externa.
             </span>
           </label>
@@ -82,7 +82,7 @@ export function GovernancePanel({
                   redactPiiAutomatically: e.target.checked,
                 })
               }
-              className="mt-0.5"
+              className="mt-0.5 accent-[#c4252d]"
             />
             <span>
               <strong>Anonimização automática:</strong> substitui dados sensíveis detectados por
@@ -100,22 +100,21 @@ export function GovernancePanel({
                   humanApprovalForExternal: e.target.checked,
                 })
               }
-              className="mt-0.5"
+              className="mt-0.5 accent-[#c4252d]"
             />
             <span>
-              <strong>Modo Human-in-the-Loop rigoroso:</strong> toda entrega concluída coloca o
-              agente na Sala aguardando aprovação humana explícita.
+              <strong>Supervisão humana obrigatória:</strong> toda entrega concluída posiciona o
+              agente na sala de estar aguardando aprovação explícita.
             </span>
           </label>
         </div>
 
-        {/* Interactive PII Sandbox */}
         <div
-          className="p-3 rounded-xl border space-y-2"
-          style={{ background: "var(--paper-deep)", borderColor: "var(--line)" }}
+          className="p-3 border space-y-2"
+          style={{ background: "var(--surface-page)", borderColor: "var(--line)" }}
         >
           <p className="text-xs font-bold flex items-center gap-1.5">
-            <ShieldAlert className="w-3.5 h-3.5" style={{ color: "var(--gold-text)" }} />
+            <IconAlert size={14} />
             Simulador ao vivo do Detector de Privacidade (LGPD)
           </p>
           <textarea
@@ -125,25 +124,24 @@ export function GovernancePanel({
             aria-label="Texto de teste para detector de dados pessoais"
             className="ah-input !min-h-[54px] text-xs"
           />
-          <p className="text-[11px]" style={{ color: "var(--muted)" }}>
+          <p className="text-xs" style={{ color: "var(--muted)" }}>
             <strong>Saída sanitizada:</strong>{" "}
             <code className="font-mono">{testCheck.sanitizedPrompt}</code>
           </p>
         </div>
       </div>
 
-      {/* Ethical principles */}
       <div className="ah-card p-4 space-y-2.5">
-        <h3 className="font-bold text-sm">Princípios Éticos da Plataforma</h3>
-        <div className="space-y-2">
+        <h3 className="font-bold text-sm">Princípios éticos da plataforma</h3>
+        <div className="border bg-white" style={{ borderColor: "var(--line)" }}>
           {ETHICAL_PRINCIPLES.map((p) => (
             <div
               key={p.id}
-              className="p-2.5 rounded-lg border"
-              style={{ background: "var(--tint-sage)", borderColor: "var(--line-card)" }}
+              className="p-3 border-b last:border-b-0"
+              style={{ borderColor: "var(--line)" }}
             >
               <p className="text-xs font-bold">{p.title}</p>
-              <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>
+              <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
                 {p.description}
               </p>
             </div>
@@ -151,37 +149,36 @@ export function GovernancePanel({
         </div>
       </div>
 
-      {/* Audit log */}
       <div className="ah-card p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold text-sm">Trilha de Auditoria ({auditLog.length})</h3>
+          <h3 className="font-bold text-sm">Trilha de auditoria ({auditLog.length})</h3>
           <div className="flex gap-1.5">
             <button
               type="button"
               onClick={exportAuditCsv}
               className="ah-btn-secondary !min-h-[32px] !px-2.5 text-xs"
             >
-              <Download className="w-3.5 h-3.5" /> CSV
+              <IconDownload size={13} /> CSV
             </button>
             <button
               type="button"
               onClick={onExportBackup}
               className="ah-btn-secondary !min-h-[32px] !px-2.5 text-xs"
             >
-              <Download className="w-3.5 h-3.5" /> Backup JSON
+              <IconDownload size={13} /> Backup JSON
             </button>
           </div>
         </div>
 
-        <div className="max-h-52 overflow-y-auto space-y-1.5">
+        <div className="max-h-52 overflow-y-auto border bg-white" style={{ borderColor: "var(--line)" }}>
           {auditLog.slice(0, 30).map((entry) => (
             <div
               key={entry.id}
-              className="p-2 rounded-lg border text-[11px] flex items-start justify-between gap-2"
-              style={{ background: "var(--paper)", borderColor: "var(--line)" }}
+              className="p-2 border-b last:border-b-0 text-xs flex items-start justify-between gap-2"
+              style={{ borderColor: "var(--line)" }}
             >
               <div>
-                <span className="font-bold uppercase mr-1.5" style={{ color: "var(--green)" }}>
+                <span className="font-bold mr-1.5" style={{ color: "var(--brand-red)" }}>
                   [{entry.category}]
                 </span>
                 <span>{entry.summary}</span>
@@ -195,7 +192,7 @@ export function GovernancePanel({
             </div>
           ))}
           {auditLog.length === 0 && (
-            <p className="text-xs" style={{ color: "var(--muted)" }}>
+            <p className="text-xs p-3" style={{ color: "var(--muted)" }}>
               Nenhum evento registrado ainda.
             </p>
           )}

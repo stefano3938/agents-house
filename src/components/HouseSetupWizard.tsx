@@ -1,42 +1,33 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Cpu,
-  Home,
-  KeyRound,
-  Loader2,
-  Plus,
-  Trash2,
-  Users,
-} from "lucide-react";
 import type {
   AIProviderId,
   AgentProfile,
-  HouseLayoutId,
-  HouseTheme,
   ProviderConfig,
   UserSession,
 } from "@/types/house";
 import {
-  AVATAR_PALETTES,
+  ANIMAL_CHARACTERS,
   DEFAULT_PROVIDER_CONFIG,
-  HOUSE_LAYOUTS,
   PROVIDER_CATALOG,
   ROLE_TEMPLATES,
+  SIGNATURE_HOUSE_FURNITURE,
   createAgentFromTemplate,
+  getAnimalImage,
 } from "@/lib/house-presets";
+import {
+  BrandHouseMark,
+  IconCheck,
+  IconPlug,
+  IconPlus,
+  IconTrash,
+} from "./HouseIcons";
 
 interface HouseSetupWizardProps {
   user: UserSession;
   onComplete: (config: {
     houseName: string;
-    layoutId: HouseLayoutId;
-    theme: HouseTheme;
     agents: AgentProfile[];
     providers: ProviderConfig;
   }) => void;
@@ -48,19 +39,14 @@ export function HouseSetupWizard({
   onComplete,
   onBackToLogin,
 }: HouseSetupWizardProps) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [houseName, setHouseName] = useState(`Casa de ${user.organization}`);
-  const [layoutId, setLayoutId] = useState<HouseLayoutId>("studio");
-  const [theme, setTheme] = useState<HouseTheme>("oak");
 
-  const [agents, setAgents] = useState<AgentProfile[]>(() => {
-    const layout = HOUSE_LAYOUTS.studio;
-    return [
-      createAgentFromTemplate(ROLE_TEMPLATES[0], 0, layout.furniture),
-      createAgentFromTemplate(ROLE_TEMPLATES[1], 1, layout.furniture),
-      createAgentFromTemplate(ROLE_TEMPLATES[4], 2, layout.furniture),
-    ];
-  });
+  const [agents, setAgents] = useState<AgentProfile[]>(() => [
+    createAgentFromTemplate(ROLE_TEMPLATES[0], 0, SIGNATURE_HOUSE_FURNITURE),
+    createAgentFromTemplate(ROLE_TEMPLATES[1], 1, SIGNATURE_HOUSE_FURNITURE),
+    createAgentFromTemplate(ROLE_TEMPLATES[4], 2, SIGNATURE_HOUSE_FURNITURE),
+  ]);
 
   const [providers, setProviders] = useState<ProviderConfig>(() => ({
     ...DEFAULT_PROVIDER_CONFIG,
@@ -73,14 +59,13 @@ export function HouseSetupWizard({
 
   function setAgentCount(targetCount: number) {
     const clamped = Math.max(1, Math.min(8, targetCount));
-    const layout = HOUSE_LAYOUTS[layoutId];
     setAgents((prev) => {
       if (clamped === prev.length) return prev;
       if (clamped < prev.length) return prev.slice(0, clamped);
       const next = [...prev];
       while (next.length < clamped) {
         const tpl = ROLE_TEMPLATES[next.length % ROLE_TEMPLATES.length];
-        const created = createAgentFromTemplate(tpl, next.length, layout.furniture);
+        const created = createAgentFromTemplate(tpl, next.length, SIGNATURE_HOUSE_FURNITURE);
         if (next.some((a) => a.name === created.name)) {
           created.name = `${created.name} ${next.length + 1}`;
         }
@@ -92,9 +77,8 @@ export function HouseSetupWizard({
 
   function addRoleTemplate(roleIndex: number) {
     if (agents.length >= 8) return;
-    const layout = HOUSE_LAYOUTS[layoutId];
     const tpl = ROLE_TEMPLATES[roleIndex];
-    const created = createAgentFromTemplate(tpl, agents.length, layout.furniture);
+    const created = createAgentFromTemplate(tpl, agents.length, SIGNATURE_HOUSE_FURNITURE);
     if (agents.some((a) => a.name === created.name)) {
       created.name = `${created.name} ${agents.length + 1}`;
     }
@@ -129,7 +113,7 @@ export function HouseSetupWizard({
       const data = (await res.json()) as { ok: boolean; message?: string; error?: string };
       setConnFeedback({
         ok: data.ok,
-        msg: data.ok ? data.message || "Conexão validada!" : data.error || "Falha na conexão.",
+        msg: data.ok ? data.message || "Conexão validada." : data.error || "Falha na conexão.",
       });
     } catch {
       setConnFeedback({ ok: false, msg: "Erro de rede ao testar conexão." });
@@ -139,19 +123,16 @@ export function HouseSetupWizard({
   }
 
   function finishSetup() {
-    const layout = HOUSE_LAYOUTS[layoutId];
-    const desks = layout.furniture.filter((f) => f.kind === "desk");
-    const beds = layout.furniture.filter((f) => f.kind === "bed");
+    const desks = SIGNATURE_HOUSE_FURNITURE.filter((f) => f.kind === "desk");
+    const beds = SIGNATURE_HOUSE_FURNITURE.filter((f) => f.kind === "bed");
     const assigned = agents.map((agent, idx) => ({
       ...agent,
-      preferredDeskId: desks[idx % Math.max(desks.length, 1)]?.id,
-      preferredBedId: beds[idx % Math.max(beds.length, 1)]?.id,
+      preferredDeskId: desks[idx % desks.length]?.id,
+      preferredBedId: beds[idx % beds.length]?.id,
     }));
 
     onComplete({
       houseName: houseName.trim() || "Agents House",
-      layoutId,
-      theme,
       agents: assigned,
       providers,
     });
@@ -160,54 +141,52 @@ export function HouseSetupWizard({
   const activeProviderMeta = PROVIDER_CATALOG[providers.defaultProvider];
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "var(--paper)" }}>
+    <div className="min-h-screen flex flex-col" style={{ background: "var(--surface-page)" }}>
       <header
         className="w-full border-b px-6 py-4"
-        style={{ borderColor: "var(--line)", background: "var(--paper-bright)" }}
+        style={{ borderColor: "var(--line)", background: "var(--white)" }}
       >
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div
-              className="w-9 h-9 rounded-lg flex items-center justify-center"
-              style={{ background: "var(--green)", color: "#fffef9" }}
+              className="w-9 h-9 flex items-center justify-center border"
+              style={{
+                background: "var(--brand-red)",
+                borderColor: "var(--charcoal)",
+                color: "var(--white)",
+              }}
             >
-              <Home className="w-4 h-4" />
+              <BrandHouseMark size={20} />
             </div>
             <div>
-              <h1 className="font-bold text-base leading-tight">
-                Montagem da sua Agents House
-              </h1>
+              <h1 className="font-bold text-base leading-tight">Montagem da Agents House</h1>
               <p className="text-xs" style={{ color: "var(--muted)" }}>
-                Bem-vindo(a), {user.name} · {user.organization}
+                {user.name} — {user.organization}
               </p>
             </div>
           </div>
 
-          <nav aria-label="Etapas de criação da casa" className="flex items-center gap-2 text-xs font-semibold">
+          <nav aria-label="Etapas de configuração" className="flex items-center border" style={{ borderColor: "var(--line-strong)" }}>
             {[
-              { n: 1 as const, label: "1. Planta da Casa" },
-              { n: 2 as const, label: "2. Escolher Agentes" },
-              { n: 3 as const, label: "3. Conectar API / MCP" },
-            ].map((s) => {
+              { n: 1 as const, label: "1. Agentes da Casa" },
+              { n: 2 as const, label: "2. API de IA e MCP" },
+            ].map((s, idx) => {
               const active = step === s.n;
-              const done = step > s.n;
               return (
                 <button
                   key={s.n}
                   type="button"
                   onClick={() => setStep(s.n)}
-                  className="px-3 py-2 rounded-lg border cursor-pointer flex items-center gap-1.5"
+                  className={`px-4 py-2 text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
+                    idx === 0 ? "border-r" : ""
+                  }`}
                   style={{
-                    background: active
-                      ? "var(--green)"
-                      : done
-                        ? "var(--tint-sage)"
-                        : "var(--paper-bright)",
-                    color: active ? "#fffef9" : "var(--ink)",
-                    borderColor: active ? "var(--green)" : "var(--line-card)",
+                    borderColor: "var(--line-strong)",
+                    background: active ? "var(--brand-red)" : "var(--white)",
+                    color: active ? "var(--white)" : "var(--ink)",
                   }}
                 >
-                  {done && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                  {step > s.n && <IconCheck size={13} />}
                   {s.label}
                 </button>
               );
@@ -218,21 +197,21 @@ export function HouseSetupWizard({
 
       <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-6 py-8">
         {step === 1 && (
-          <section className="space-y-6" aria-labelledby="step1-title">
+          <section className="space-y-6" aria-labelledby="step1-heading">
             <div>
-              <h2 id="step1-title" className="text-2xl font-bold mb-1">
-                1. Escolha a planta e o estilo da sua casa
+              <h2 id="step1-heading" className="text-2xl font-bold mb-1">
+                Escolha quantos e quais agentes vão morar na casa
               </h2>
               <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Toda planta inclui Escritório (mesas), Quartos (camas), Sala de Estar,{" "}
-                <strong>Guarda-Roupa</strong> e <strong>Armário (Drive local)</strong>.
+                Defina o nome da casa, selecione de 1 a 8 moradores e escolha o personagem
+                ilustrado de cada especialista.
               </p>
             </div>
 
-            <div className="ah-card p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div>
+            <div className="ah-card p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-end">
+              <div className="md:col-span-6">
                 <label htmlFor="house-name" className="block text-sm font-semibold mb-1.5">
-                  Nome da sua Casa
+                  Nome da casa
                 </label>
                 <input
                   id="house-name"
@@ -240,114 +219,25 @@ export function HouseSetupWizard({
                   value={houseName}
                   onChange={(e) => setHouseName(e.target.value)}
                   className="ah-input"
-                  placeholder="Ex.: Casa de Operações IA"
+                  placeholder="Ex.: Casa de Operações"
                 />
               </div>
 
-              <div>
+              <div className="md:col-span-6">
                 <span className="block text-sm font-semibold mb-1.5">
-                  Acabamento dos cômodos
+                  Quantidade de agentes (1 a 8)
                 </span>
-                <div className="grid grid-cols-2 gap-3">
-                  {(
-                    [
-                      { id: "oak", name: "Carvalho Quente", swatch: "#d9bc8c" },
-                      { id: "slate", name: "Ardósia Moderna", swatch: "#cbd2d6" },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setTheme(opt.id)}
-                      className="p-3 rounded-xl border text-left flex items-center gap-3 cursor-pointer"
-                      style={{
-                        background: theme === opt.id ? "var(--tint-sage)" : "var(--paper-bright)",
-                        borderColor: theme === opt.id ? "var(--green)" : "var(--line-card)",
-                      }}
-                    >
-                      <span
-                        className="w-6 h-6 rounded-md border shrink-0"
-                        style={{ background: opt.swatch, borderColor: "var(--line)" }}
-                      />
-                      <span className="text-sm font-medium">{opt.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {Object.values(HOUSE_LAYOUTS).map((preset) => {
-                const selected = layoutId === preset.id;
-                const deskCount = preset.furniture.filter((f) => f.kind === "desk").length;
-                const bedCount = preset.furniture.filter((f) => f.kind === "bed").length;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => setLayoutId(preset.id)}
-                    className="ah-card p-5 text-left transition-all cursor-pointer flex flex-col justify-between"
-                    style={{
-                      borderColor: selected ? "var(--green)" : "var(--line-card)",
-                      background: selected ? "var(--tint-sage)" : "var(--paper-bright)",
-                      boxShadow: selected ? "0 0 0 2px var(--green)" : "none",
-                    }}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <h3 className="font-bold text-base">{preset.name}</h3>
-                        {selected && (
-                          <CheckCircle2 className="w-5 h-5" style={{ color: "var(--green)" }} />
-                        )}
-                      </div>
-                      <p className="text-xs mb-4" style={{ color: "var(--muted)" }}>
-                        {preset.subtitle}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 text-[11px] font-medium">
-                      <span className="px-2 py-1 rounded-md border" style={{ background: "var(--paper-bright)", borderColor: "var(--line)" }}>
-                        {deskCount} mesas
-                      </span>
-                      <span className="px-2 py-1 rounded-md border" style={{ background: "var(--paper-bright)", borderColor: "var(--line)" }}>
-                        {bedCount} camas
-                      </span>
-                      <span className="px-2 py-1 rounded-md border" style={{ background: "var(--paper-bright)", borderColor: "var(--line)" }}>
-                        {preset.recommendedAgents}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {step === 2 && (
-          <section className="space-y-6" aria-labelledby="step2-title">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 id="step2-title" className="text-2xl font-bold mb-1">
-                  2. Quantos e quais agentes vão morar na casa?
-                </h2>
-                <p className="text-sm" style={{ color: "var(--muted)" }}>
-                  Escolha de 1 a 8 agentes, combine especialidades organizacionais e personalize nome, cor e missão.
-                </p>
-              </div>
-
-              <div className="ah-card px-4 py-3 flex items-center gap-3">
-                <Users className="w-4 h-4" style={{ color: "var(--green)" }} />
-                <span className="text-sm font-semibold">Quantidade:</span>
-                <div className="flex items-center gap-1.5">
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div className="grid grid-cols-8 border" style={{ borderColor: "var(--line-strong)" }}>
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                     <button
                       key={n}
                       type="button"
                       onClick={() => setAgentCount(n)}
-                      className="w-8 h-8 rounded-lg text-xs font-bold border cursor-pointer"
+                      className="h-10 text-xs font-bold border-r last:border-r-0 cursor-pointer"
                       style={{
-                        background: agents.length === n ? "var(--green)" : "var(--paper)",
-                        color: agents.length === n ? "#fffef9" : "var(--ink)",
-                        borderColor: agents.length === n ? "var(--green)" : "var(--line-card)",
+                        borderColor: "var(--line)",
+                        background: agents.length === n ? "var(--brand-red)" : "var(--white)",
+                        color: agents.length === n ? "var(--white)" : "var(--ink)",
                       }}
                     >
                       {n}
@@ -358,9 +248,7 @@ export function HouseSetupWizard({
             </div>
 
             <div className="ah-card p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide mb-2.5" style={{ color: "var(--muted)" }}>
-                Adicionar especialista rapidamente (máx. 8 agentes)
-              </p>
+              <p className="text-xs font-semibold mb-2.5">Adicionar especialista pronto</p>
               <div className="flex flex-wrap gap-2">
                 {ROLE_TEMPLATES.map((tpl, idx) => (
                   <button
@@ -368,9 +256,9 @@ export function HouseSetupWizard({
                     type="button"
                     disabled={agents.length >= 8}
                     onClick={() => addRoleTemplate(idx)}
-                    className="ah-btn-secondary text-xs !min-h-[36px] !px-3"
+                    className="ah-btn-secondary !min-h-[36px] !px-3 text-xs"
                   >
-                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <IconPlus size={13} />
                     {tpl.roleLabel}
                   </button>
                 ))}
@@ -379,77 +267,94 @@ export function HouseSetupWizard({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {agents.map((agent, idx) => (
-                <div key={agent.id} className="ah-card p-4 space-y-3">
+                <div key={agent.id} className="ah-card-roof p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-xs"
-                        style={{ background: agent.avatar.shirt }}
-                      >
-                        {agent.name.slice(0, 2).toUpperCase()}
-                      </span>
-                      <span className="text-xs font-semibold" style={{ color: "var(--muted)" }}>
-                        Agente #{idx + 1}
-                      </span>
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={getAnimalImage(agent.animalId)}
+                        alt={agent.name}
+                        className="w-12 h-12 border object-contain bg-white"
+                        style={{ borderColor: "var(--charcoal)" }}
+                      />
+                      <div>
+                        <p className="text-sm font-bold leading-tight">{agent.name}</p>
+                        <p className="text-xs" style={{ color: "var(--muted)" }}>
+                          Agente {idx + 1} de {agents.length}
+                        </p>
+                      </div>
                     </div>
                     <button
                       type="button"
                       disabled={agents.length <= 1}
                       onClick={() => removeAgent(agent.id)}
                       aria-label={`Remover agente ${agent.name}`}
-                      className="p-2 rounded-lg border cursor-pointer disabled:opacity-40"
-                      style={{ borderColor: "var(--line)", color: "var(--status-error)" }}
+                      className="p-2 border cursor-pointer disabled:opacity-40"
+                      style={{ borderColor: "var(--line-strong)", color: "var(--brand-red)" }}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <IconTrash size={15} />
                     </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-xs font-medium mb-1">Nome</label>
+                      <label className="block text-xs font-semibold mb-1">Nome</label>
                       <input
                         type="text"
                         value={agent.name}
                         onChange={(e) => updateAgent(agent.id, { name: e.target.value })}
-                        className="ah-input !min-h-[38px] !py-1.5 text-sm"
+                        className="ah-input !min-h-[36px] text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium mb-1">Função / Cargo</label>
+                      <label className="block text-xs font-semibold mb-1">Função</label>
                       <input
                         type="text"
                         value={agent.roleLabel}
                         onChange={(e) => updateAgent(agent.id, { roleLabel: e.target.value })}
-                        className="ah-input !min-h-[38px] !py-1.5 text-sm"
+                        className="ah-input !min-h-[36px] text-sm"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium mb-1">Instrução do agente</label>
+                    <label className="block text-xs font-semibold mb-1">Instrução do agente</label>
                     <textarea
                       rows={2}
                       value={agent.systemPrompt}
                       onChange={(e) => updateAgent(agent.id, { systemPrompt: e.target.value })}
-                      className="ah-input !min-h-[60px] text-xs"
+                      className="ah-input !min-h-[58px] text-xs"
                     />
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs mr-1" style={{ color: "var(--muted)" }}>Traje:</span>
-                    {AVATAR_PALETTES.slice(0, 6).map((pal) => (
-                      <button
-                        key={pal.shirt}
-                        type="button"
-                        onClick={() => updateAgent(agent.id, { avatar: pal })}
-                        aria-label={`Traje ${pal.label}`}
-                        className="w-6 h-6 rounded-full border-2 cursor-pointer"
-                        style={{
-                          background: pal.shirt,
-                          borderColor: agent.avatar.shirt === pal.shirt ? "var(--gold-deep)" : "transparent",
-                        }}
-                      />
-                    ))}
+                  <div>
+                    <span className="block text-xs font-semibold mb-1.5">
+                      Personagem ilustrado
+                    </span>
+                    <div className="grid grid-cols-8 gap-1">
+                      {ANIMAL_CHARACTERS.map((animal) => {
+                        const active = agent.animalId === animal.id;
+                        return (
+                          <button
+                            key={animal.id}
+                            type="button"
+                            onClick={() => updateAgent(agent.id, { animalId: animal.id })}
+                            title={animal.species}
+                            aria-label={`Personagem ${animal.species}`}
+                            className="p-0.5 border bg-white cursor-pointer"
+                            style={{
+                              borderColor: active ? "var(--brand-red)" : "var(--line)",
+                              borderWidth: active ? "2px" : "1px",
+                            }}
+                          >
+                            <img
+                              src={animal.imageUrl}
+                              alt={animal.species}
+                              className="w-full h-auto block"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -457,20 +362,20 @@ export function HouseSetupWizard({
           </section>
         )}
 
-        {step === 3 && (
-          <section className="space-y-6" aria-labelledby="step3-title">
+        {step === 2 && (
+          <section className="space-y-6" aria-labelledby="step2-heading">
             <div>
-              <h2 id="step3-title" className="text-2xl font-bold mb-1">
-                3. Conecte sua API de IA (ou use o Modo Demonstração)
+              <h2 id="step2-heading" className="text-2xl font-bold mb-1">
+                Conecte sua API de IA ou inicie em Modo Demonstração
               </h2>
               <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Conecte OpenAI, Anthropic, Google Gemini, OpenRouter, servidor compatível ou{" "}
-                <strong>OpenCode Local</strong>. Você pode trocar ou adicionar chaves depois dentro da casa.
+                Suporte a OpenAI, Anthropic, Google Gemini, OpenRouter, endpoint compatível e
+                OpenCode Local.
               </p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 space-y-2.5">
+              <div className="lg:col-span-5 border bg-white" style={{ borderColor: "var(--line)" }}>
                 {(Object.keys(PROVIDER_CATALOG) as AIProviderId[]).map((pid) => {
                   const meta = PROVIDER_CATALOG[pid];
                   const active = providers.defaultProvider === pid;
@@ -482,15 +387,16 @@ export function HouseSetupWizard({
                         setProviders((prev) => ({ ...prev, defaultProvider: pid }));
                         setConnFeedback(null);
                       }}
-                      className="w-full p-3.5 rounded-xl border text-left cursor-pointer transition-colors"
+                      className="w-full p-3.5 border-b last:border-b-0 text-left cursor-pointer"
                       style={{
-                        background: active ? "var(--tint-sage)" : "var(--paper-bright)",
-                        borderColor: active ? "var(--green)" : "var(--line-card)",
+                        borderColor: "var(--line)",
+                        background: active ? "var(--red-50)" : "var(--white)",
+                        borderLeft: active ? "4px solid var(--brand-red)" : "4px solid transparent",
                       }}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm">{meta.name}</span>
-                        {active && <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: "var(--green)" }} />}
+                        {active && <IconCheck size={14} />}
                       </div>
                       <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
                         {meta.description}
@@ -501,16 +407,16 @@ export function HouseSetupWizard({
               </div>
 
               <div className="lg:col-span-7 space-y-4">
-                <div className="ah-card p-5 space-y-4">
+                <div className="ah-card-roof p-5 space-y-4">
                   <div className="flex items-center gap-2">
-                    <KeyRound className="w-5 h-5" style={{ color: "var(--green)" }} />
+                    <IconPlug size={18} />
                     <h3 className="font-bold text-base">{activeProviderMeta.name}</h3>
                   </div>
 
                   {activeProviderMeta.needsApiKey && (
                     <div>
-                      <label htmlFor="wizard-apikey" className="block text-sm font-medium mb-1">
-                        Chave de API (armazenada apenas no seu navegador)
+                      <label htmlFor="wizard-apikey" className="block text-sm font-semibold mb-1">
+                        Chave de API (armazenada somente no navegador)
                       </label>
                       <input
                         id="wizard-apikey"
@@ -533,8 +439,8 @@ export function HouseSetupWizard({
 
                   {providers.defaultProvider === "openai-compatible" && (
                     <div>
-                      <label htmlFor="wizard-baseurl" className="block text-sm font-medium mb-1">
-                        Base URL (compatível OpenAI)
+                      <label htmlFor="wizard-baseurl" className="block text-sm font-semibold mb-1">
+                        Base URL compatível OpenAI
                       </label>
                       <input
                         id="wizard-baseurl"
@@ -543,17 +449,16 @@ export function HouseSetupWizard({
                         onChange={(e) =>
                           setProviders((prev) => ({ ...prev, customBaseUrl: e.target.value }))
                         }
-                        placeholder="http://127.0.0.1:11434/v1"
                         className="ah-input font-mono text-sm"
                       />
                     </div>
                   )}
 
                   {providers.defaultProvider === "opencode-local" && (
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       <div>
-                        <label htmlFor="wizard-opencode-url" className="block text-sm font-medium mb-1">
-                          URL do servidor OpenCode local (loopback)
+                        <label htmlFor="wizard-opencode-url" className="block text-sm font-semibold mb-1">
+                          URL local do OpenCode (loopback)
                         </label>
                         <input
                           id="wizard-opencode-url"
@@ -562,13 +467,12 @@ export function HouseSetupWizard({
                           onChange={(e) =>
                             setProviders((prev) => ({ ...prev, opencodeServerUrl: e.target.value }))
                           }
-                          placeholder="http://127.0.0.1:4096"
                           className="ah-input font-mono text-sm"
                         />
                       </div>
                       <div
-                        className="p-3 rounded-lg text-xs font-mono border"
-                        style={{ background: "var(--paper-deep)", borderColor: "var(--line)" }}
+                        className="p-3 border font-mono text-xs"
+                        style={{ background: "var(--surface-page)", borderColor: "var(--line)" }}
                       >
                         opencode serve --port 4096
                       </div>
@@ -576,8 +480,8 @@ export function HouseSetupWizard({
                   )}
 
                   <div>
-                    <label htmlFor="wizard-model" className="block text-sm font-medium mb-1">
-                      Modelo selecionado
+                    <label htmlFor="wizard-model" className="block text-sm font-semibold mb-1">
+                      Modelo
                     </label>
                     <input
                       id="wizard-model"
@@ -586,10 +490,7 @@ export function HouseSetupWizard({
                       onChange={(e) =>
                         setProviders((prev) => ({
                           ...prev,
-                          models: {
-                            ...prev.models,
-                            [providers.defaultProvider]: e.target.value,
-                          },
+                          models: { ...prev.models, [providers.defaultProvider]: e.target.value },
                         }))
                       }
                       className="ah-input font-mono text-sm"
@@ -605,13 +506,16 @@ export function HouseSetupWizard({
                               models: { ...prev.models, [providers.defaultProvider]: m },
                             }))
                           }
-                          className="text-xs px-2.5 py-1 rounded-md border font-mono cursor-pointer"
+                          className="text-xs px-2.5 py-1 border font-mono cursor-pointer"
                           style={{
                             background:
                               providers.models[providers.defaultProvider] === m
-                                ? "var(--tint-sand)"
-                                : "var(--paper)",
-                            borderColor: "var(--line-card)",
+                                ? "var(--red-50)"
+                                : "var(--white)",
+                            borderColor:
+                              providers.models[providers.defaultProvider] === m
+                                ? "var(--brand-red)"
+                                : "var(--line)",
                           }}
                         >
                           {m}
@@ -627,20 +531,13 @@ export function HouseSetupWizard({
                       disabled={testingConn}
                       className="ah-btn-secondary"
                     >
-                      {testingConn ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Cpu className="w-4 h-4" />
-                      )}
-                      Testar Conexão
+                      {testingConn ? "Testando conexão..." : "Testar conexão"}
                     </button>
                     {connFeedback && (
                       <span
                         role="status"
-                        className="text-xs font-medium"
-                        style={{
-                          color: connFeedback.ok ? "var(--green)" : "var(--status-error)",
-                        }}
+                        className="text-xs font-semibold"
+                        style={{ color: connFeedback.ok ? "var(--ink)" : "var(--brand-red)" }}
                       >
                         {connFeedback.msg}
                       </span>
@@ -649,18 +546,14 @@ export function HouseSetupWizard({
                 </div>
 
                 <div
-                  className="p-4 rounded-xl border text-xs space-y-1.5"
-                  style={{ background: "var(--tint-mist)", borderColor: "var(--line-card)" }}
+                  className="p-4 border-l-4 border bg-white text-xs space-y-1"
+                  style={{ borderColor: "var(--line)", borderLeftColor: "var(--brand-red)" }}
                 >
-                  <p className="font-semibold" style={{ color: "var(--green)" }}>
-                    MCP pronto para Antigravity, OpenCode e Codex CLI
-                  </p>
+                  <p className="font-semibold">Servidor MCP incluído</p>
                   <p style={{ color: "var(--muted)" }}>
-                    Dentro da casa (aba <strong>Integrações</strong>), você terá o endpoint{" "}
-                    <code className="font-mono">/api/mcp</code> e comandos prontos de{" "}
-                    <code className="font-mono">opencode mcp add</code>,{" "}
-                    <code className="font-mono">codex mcp add</code> e{" "}
-                    <code className="font-mono">mcp_config.json</code> do Antigravity.
+                    Dentro da casa (aba APIs e MCP), você encontrará o endpoint{" "}
+                    <code className="font-mono">/api/mcp</code> pronto para conectar Antigravity,
+                    OpenCode e Codex CLI ao Armário da casa.
                   </p>
                 </div>
               </div>
@@ -672,42 +565,25 @@ export function HouseSetupWizard({
           className="mt-8 pt-5 border-t flex flex-wrap items-center justify-between gap-3"
           style={{ borderColor: "var(--line)" }}
         >
-          <div>
-            {step === 1 ? (
-              <button type="button" onClick={onBackToLogin} className="ah-btn-secondary">
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                Voltar ao Login
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-                className="ah-btn-secondary"
-              >
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                Etapa Anterior
-              </button>
-            )}
-          </div>
+          {step === 1 ? (
+            <button type="button" onClick={onBackToLogin} className="ah-btn-secondary">
+              Voltar ao login
+            </button>
+          ) : (
+            <button type="button" onClick={() => setStep(1)} className="ah-btn-secondary">
+              Etapa anterior
+            </button>
+          )}
 
-          <div className="flex items-center gap-3">
-            {step < 3 ? (
-              <button
-                type="button"
-                onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-                className="ah-btn-primary"
-              >
-                Próxima Etapa
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            ) : (
-              <button type="button" onClick={finishSetup} className="ah-btn-primary">
-                Abrir as Portas da Casa ({agents.length}{" "}
-                {agents.length === 1 ? "agente" : "agentes"})
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          {step === 1 ? (
+            <button type="button" onClick={() => setStep(2)} className="ah-btn-primary">
+              Próxima etapa
+            </button>
+          ) : (
+            <button type="button" onClick={finishSetup} className="ah-btn-primary">
+              Abrir a casa ({agents.length} {agents.length === 1 ? "agente" : "agentes"})
+            </button>
+          )}
         </div>
       </main>
     </div>

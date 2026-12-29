@@ -1,44 +1,23 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Archive,
-  Coffee,
-  Edit3,
-  Lightbulb,
-  Pause,
-  Play,
-  Plus,
-  Shirt,
-  Trash2,
-  Users,
-} from "lucide-react";
-import type {
-  AgentProfile,
-  FurnitureItem,
-  FurnitureKind,
-  HouseTheme,
-  RoomZone,
-} from "@/types/house";
-import { FURNITURE_CATALOG } from "@/lib/house-presets";
+import type { AgentProfile, AnimalAvatarId, FurnitureItem } from "@/types/house";
+import { ANIMAL_CHARACTERS } from "@/lib/house-presets";
 import {
   LOGICAL_H,
   LOGICAL_W,
-  drawAgentSprite,
-  drawFurnitureItem,
-  drawRoomFloor,
+  drawHouseBackdrop,
+  drawIllustratedAgentOnFloor,
+  drawStudioFurniture,
   getAgentTargetPosition,
-  roundRect,
   type AgentVisualPos,
-  type Particle,
+  type PixelSpark,
 } from "@/lib/house-renderer";
+import { IconCabinet, IconPause, IconWardrobe } from "./HouseIcons";
 
 interface HouseCanvasProps {
   houseName: string;
-  theme: HouseTheme;
-  lightsOn: boolean;
   pauseMotion: boolean;
-  rooms: RoomZone[];
   furniture: FurnitureItem[];
   agents: AgentProfile[];
   selectedAgentId: string | null;
@@ -47,20 +26,13 @@ interface HouseCanvasProps {
   onSelectAgent: (agentId: string) => void;
   onOpenCabinet: () => void;
   onOpenWardrobe: () => void;
-  onOpenTasks: () => void;
-  onToggleLights: () => void;
   onToggleMotion: () => void;
-  onToggleTheme: () => void;
-  onFurnitureChange: (next: FurnitureItem[]) => void;
   onNotify: (msg: string) => void;
 }
 
 export function HouseCanvas({
   houseName,
-  theme,
-  lightsOn,
   pauseMotion,
-  rooms,
   furniture,
   agents,
   selectedAgentId,
@@ -69,35 +41,40 @@ export function HouseCanvas({
   onSelectAgent,
   onOpenCabinet,
   onOpenWardrobe,
-  onOpenTasks,
-  onToggleLights,
   onToggleMotion,
-  onToggleTheme,
-  onFurnitureChange,
   onNotify,
 }: HouseCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const posMapRef = useRef<Map<string, AgentVisualPos>>(new Map());
-  const particlesRef = useRef<Particle[]>([]);
+  const sparksRef = useRef<PixelSpark[]>([]);
+  const imageCacheRef = useRef<Map<AnimalAvatarId, HTMLImageElement>>(new Map());
   const hoverItemRef = useRef<{ type: "agent" | "furniture"; id: string } | null>(null);
 
   const [hint, setHint] = useState(
-    "Clique em um agente, no Armário (Drive), no Guarda-Roupa, no café, na luminária ou no gato Pipoca."
+    "Clique em um agente ilustrado, no Armário (Drive), no Guarda-Roupa, na mesa de café ou no gato Pipoca."
   );
-  const [editMode, setEditMode] = useState(false);
-  const [placingKind, setPlacingKind] = useState<FurnitureKind | null>(null);
-  const [selectedFurnId, setSelectedFurnId] = useState<string | null>(null);
 
-  function spawnParticles(x: number, y: number, text: string, color: string, count = 4) {
+  // Preload all illustrated animal SVG portraits for crisp canvas drawing
+  useEffect(() => {
+    for (const animal of ANIMAL_CHARACTERS) {
+      if (!imageCacheRef.current.has(animal.id)) {
+        const img = new Image();
+        img.src = animal.imageUrl;
+        imageCacheRef.current.set(animal.id, img);
+      }
+    }
+  }, []);
+
+  function spawnPixelSparks(x: number, y: number, color: string, count = 8) {
     for (let i = 0; i < count; i++) {
-      particlesRef.current.push({
-        x: x + (Math.random() - 0.5) * 24,
-        y: y - 8,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: -0.65 - Math.random() * 0.4,
+      sparksRef.current.push({
+        x: x + (Math.random() - 0.5) * 20,
+        y: y - 4,
+        vx: (Math.random() - 0.5) * 0.9,
+        vy: -0.7 - Math.random() * 0.6,
         life: 0,
-        maxLife: 55 + Math.random() * 25,
-        text,
+        maxLife: 38 + Math.random() * 20,
+        size: 4,
         color,
       });
     }
@@ -127,7 +104,6 @@ export function HouseCanvas({
           targetX: target.x,
           targetY: target.y,
           stepPhase: idx * 1.4,
-          facing: 1,
         });
       } else {
         existing.targetX = target.x;
@@ -146,32 +122,12 @@ export function HouseCanvas({
 
       ctx.save();
       ctx.scale(dpr, dpr);
+      ctx.imageSmoothingEnabled = true;
 
-      ctx.fillStyle = theme === "oak" ? "#dfe7d6" : "#d7e0dc";
-      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-
-      ctx.fillStyle = "rgba(36, 84, 66, 0.12)";
-      for (let gx = 14; gx < LOGICAL_W; gx += 44) {
-        ctx.fillRect(gx, 10, 4, 4);
-        ctx.fillRect(gx, LOGICAL_H - 14, 4, 4);
-      }
-
-      ctx.fillStyle = "#2b4b3d";
-      roundRect(ctx, 22, 22, LOGICAL_W - 44, LOGICAL_H - 44, 12);
-      ctx.fill();
-
-      rooms.forEach((r) => drawRoomFloor(ctx, r, theme));
-
-      ctx.fillStyle = theme === "oak" ? "#ede3cc" : "#e3e7e6";
-      ctx.fillRect(566, 175, 22, 48);
-      ctx.fillRect(280, 336, 56, 22);
-      ctx.fillRect(720, 336, 56, 22);
-      ctx.fillRect(566, 440, 22, 46);
+      drawHouseBackdrop(ctx, houseName, tick, motionPaused);
 
       furniture.forEach((item) =>
-        drawFurnitureItem(ctx, item, {
-          theme,
-          lightsOn,
+        drawStudioFurniture(ctx, item, {
           motionPaused,
           tick,
           agents,
@@ -181,7 +137,6 @@ export function HouseCanvas({
           isHovered:
             hoverItemRef.current?.type === "furniture" &&
             hoverItemRef.current.id === item.id,
-          isSelectedEdit: editMode && selectedFurnId === item.id,
         })
       );
 
@@ -194,7 +149,7 @@ export function HouseCanvas({
       for (const agent of sortedAgents) {
         const pos = posMapRef.current.get(agent.id);
         if (!pos) continue;
-        drawAgentSprite(ctx, agent, pos, {
+        drawIllustratedAgentOnFloor(ctx, agent, pos, imageCacheRef.current, {
           motionPaused,
           tick,
           isSelected: selectedAgentId === agent.id,
@@ -204,8 +159,9 @@ export function HouseCanvas({
         });
       }
 
-      const alive: Particle[] = [];
-      for (const p of particlesRef.current) {
+      // Clean geometric pixel sparks (zero emojis)
+      const alive: PixelSpark[] = [];
+      for (const p of sparksRef.current) {
         p.life += 1;
         if (p.life < p.maxLife) {
           p.x += p.vx;
@@ -213,35 +169,12 @@ export function HouseCanvas({
           ctx.save();
           ctx.globalAlpha = 1 - p.life / p.maxLife;
           ctx.fillStyle = p.color;
-          ctx.font = "700 13px system-ui, sans-serif";
-          ctx.fillText(p.text, p.x, p.y);
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
           ctx.restore();
           alive.push(p);
         }
       }
-      particlesRef.current = alive;
-
-      if (!lightsOn) {
-        ctx.fillStyle = "rgba(18, 34, 30, 0.32)";
-        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-      }
-
-      if (editMode) {
-        ctx.strokeStyle = "rgba(161, 108, 36, 0.28)";
-        ctx.lineWidth = 1;
-        for (let x = 40; x < LOGICAL_W - 30; x += 40) {
-          ctx.beginPath();
-          ctx.moveTo(x, 30);
-          ctx.lineTo(x, LOGICAL_H - 30);
-          ctx.stroke();
-        }
-        for (let y = 40; y < LOGICAL_H - 30; y += 40) {
-          ctx.beginPath();
-          ctx.moveTo(30, y);
-          ctx.lineTo(LOGICAL_W - 30, y);
-          ctx.stroke();
-        }
-      }
+      sparksRef.current = alive;
 
       ctx.restore();
       rafId = window.requestAnimationFrame(render);
@@ -249,19 +182,7 @@ export function HouseCanvas({
 
     rafId = window.requestAnimationFrame(render);
     return () => window.cancelAnimationFrame(rafId);
-  }, [
-    agents,
-    furniture,
-    rooms,
-    theme,
-    lightsOn,
-    pauseMotion,
-    selectedAgentId,
-    editMode,
-    selectedFurnId,
-    cabinetCount,
-    wardrobeCount,
-  ]);
+  }, [agents, furniture, houseName, pauseMotion, selectedAgentId, cabinetCount, wardrobeCount]);
 
   function getCanvasCoords(e: React.MouseEvent<HTMLCanvasElement>) {
     const canvas = canvasRef.current;
@@ -277,13 +198,17 @@ export function HouseCanvas({
     for (let i = agents.length - 1; i >= 0; i--) {
       const a = agents[i];
       const pos = posMapRef.current.get(a.id);
-      if (pos && Math.hypot(x - pos.x, y - (pos.y - 4)) <= 24) {
-        return { type: "agent" as const, id: a.id, label: `${a.name} (${a.roleLabel}) — ${a.currentAction}` };
+      if (pos && Math.abs(x - pos.x) <= 28 && y >= pos.y - 34 && y <= pos.y + 44) {
+        return {
+          type: "agent" as const,
+          id: a.id,
+          label: `${a.name} (${a.roleLabel}) — ${a.currentAction}`,
+        };
       }
     }
     for (let i = furniture.length - 1; i >= 0; i--) {
       const f = furniture[i];
-      if (x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) {
+      if (x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h + 18) {
         return { type: "furniture" as const, id: f.id, label: f.label };
       }
     }
@@ -294,65 +219,26 @@ export function HouseCanvas({
     const { x, y } = getCanvasCoords(e);
     const hit = hitTest(x, y);
     hoverItemRef.current = hit ? { type: hit.type, id: hit.id } : null;
-    if (editMode) {
-      if (placingKind) {
-        setHint(`Modo Edição: clique dentro de um cômodo para posicionar "${placingKind}".`);
-      } else if (hit?.type === "furniture") {
-        setHint(`Modo Edição: clique para selecionar "${hit.label}".`);
-      } else {
-        setHint("Modo Edição: escolha um móvel abaixo para posicionar na casa.");
-      }
-      return;
-    }
     setHint(
       hit
         ? hit.label
-        : "Clique em um agente, no Armário (Drive), no Guarda-Roupa, no café, na luminária ou no gato Pipoca."
+        : "Clique em um agente ilustrado, no Armário (Drive), no Guarda-Roupa, na mesa de café ou no gato Pipoca."
     );
   }
 
   function handleClick(e: React.MouseEvent<HTMLCanvasElement>) {
     const { x, y } = getCanvasCoords(e);
-    if (editMode) {
-      if (placingKind) {
-        const spec = FURNITURE_CATALOG.find((c) => c.kind === placingKind);
-        if (!spec) return;
-        const clampedX = Math.max(40, Math.min(LOGICAL_W - spec.w - 40, Math.round(x - spec.w / 2)));
-        const clampedY = Math.max(45, Math.min(LOGICAL_H - spec.h - 40, Math.round(y - spec.h / 2)));
-        const room =
-          rooms.find((r) => clampedX >= r.x && clampedX <= r.x + r.w && clampedY >= r.y && clampedY <= r.y + r.h) ??
-          rooms[0];
-        onFurnitureChange([
-          ...furniture,
-          {
-            id: `furn-${placingKind}-${Date.now()}`,
-            kind: placingKind,
-            label: spec.label,
-            x: clampedX,
-            y: clampedY,
-            w: spec.w,
-            h: spec.h,
-            roomId: room.id,
-            interactive: true,
-          },
-        ]);
-        onNotify(`${spec.label} adicionado(a) em ${room.name}.`);
-        setPlacingKind(null);
-        return;
-      }
-      const hit = hitTest(x, y);
-      setSelectedFurnId(hit?.type === "furniture" ? hit.id : null);
-      return;
-    }
-
     const hit = hitTest(x, y);
     if (!hit) return;
+
     if (hit.type === "agent") {
       onSelectAgent(hit.id);
       return;
     }
+
     const furn = furniture.find((f) => f.id === hit.id);
     if (!furn) return;
+
     switch (furn.kind) {
       case "cabinet":
         onOpenCabinet();
@@ -360,179 +246,98 @@ export function HouseCanvas({
       case "wardrobe":
         onOpenWardrobe();
         break;
-      case "whiteboard":
-        onOpenTasks();
-        break;
-      case "lamp":
-        onToggleLights();
-        break;
       case "coffee":
-        spawnParticles(furn.x + furn.w / 2, furn.y + 10, "☕", "#6b4423", 5);
-        onNotify("Café fresquinho passado na sala!");
+        spawnPixelSparks(furn.x + furn.w / 2, furn.y + 10, "#ffffff", 7);
+        onNotify("Café fresco preparado na sala de estar.");
         break;
       case "plant":
-        spawnParticles(furn.x + furn.w / 2, furn.y + 8, "💧", "#2e5f8a", 5);
-        onNotify("Planta regada com sucesso.");
+        spawnPixelSparks(furn.x + furn.w / 2, furn.y + 10, "#74c28a", 7);
+        onNotify("Planta da sala regada.");
         break;
       case "cat_bed":
-        spawnParticles(furn.x + furn.w / 2, furn.y + 4, "♥", "#b04c4c", 4);
-        onNotify("Pipoca ronrona feliz na sala.");
+        spawnPixelSparks(furn.x + furn.w / 2, furn.y + 6, "#c4252d", 6);
+        onNotify("Pipoca ronrona na almofada.");
         break;
       default:
         onNotify(`${furn.label} inspecionado.`);
     }
   }
 
-  function removeSelectedFurniture() {
-    if (!selectedFurnId) return;
-    const target = furniture.find((f) => f.id === selectedFurnId);
-    if (!target) return;
-    if (
-      (target.kind === "cabinet" && furniture.filter((f) => f.kind === "cabinet").length <= 1) ||
-      (target.kind === "wardrobe" && furniture.filter((f) => f.kind === "wardrobe").length <= 1)
-    ) {
-      onNotify("Mantenha pelo menos um Armário e um Guarda-Roupa na casa.");
-      return;
-    }
-    onFurnitureChange(furniture.filter((f) => f.id !== selectedFurnId));
-    setSelectedFurnId(null);
-    onNotify(`${target.label} removido da casa.`);
-  }
-
   return (
-    <div className="ah-card overflow-hidden flex flex-col">
+    <div className="ah-card-roof overflow-hidden flex flex-col">
+      {/* Clean functional bar — zero environment customization toggles */}
       <div
         className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2"
-        style={{ borderColor: "var(--line)", background: "var(--paper-deep)" }}
+        style={{ borderColor: "var(--line)", background: "var(--white)" }}
       >
-        <div className="flex items-center gap-2 text-xs font-semibold">
-          <span style={{ color: "var(--ink)" }}>{houseName}</span>
-          <span style={{ color: "var(--muted)" }}>·</span>
+        <div className="flex items-center gap-3 text-xs font-semibold">
+          <span>{houseName}</span>
+          <span className="h-3.5 w-px" style={{ background: "var(--line-strong)" }} />
           <span style={{ color: "var(--muted)" }}>
-            {agents.length} {agents.length === 1 ? "agente" : "agentes"}
+            {agents.length} {agents.length === 1 ? "agente na casa" : "agentes na casa"}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={onOpenCabinet} className="ah-btn-secondary !min-h-[34px] !px-2.5 text-xs">
-            <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenCabinet}
+            className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
+          >
+            <IconCabinet size={15} />
             Armário ({cabinetCount})
-          </button>
-          <button type="button" onClick={onOpenWardrobe} className="ah-btn-secondary !min-h-[34px] !px-2.5 text-xs">
-            <Shirt className="w-3.5 h-3.5" aria-hidden="true" />
-            Guarda-Roupa ({wardrobeCount})
-          </button>
-          <button type="button" onClick={onToggleLights} aria-pressed={lightsOn} className="ah-btn-secondary !min-h-[34px] !px-2.5 text-xs">
-            <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
-            {lightsOn ? "Luzes: On" : "Luzes: Off"}
-          </button>
-          <button type="button" onClick={onToggleTheme} className="ah-btn-secondary !min-h-[34px] !px-2.5 text-xs">
-            {theme === "oak" ? "Carvalho" : "Ardósia"}
-          </button>
-          <button type="button" onClick={onToggleMotion} aria-pressed={pauseMotion} className="ah-btn-secondary !min-h-[34px] !px-2.5 text-xs">
-            {pauseMotion ? (
-              <><Play className="w-3.5 h-3.5" aria-hidden="true" /> Retomar</>
-            ) : (
-              <><Pause className="w-3.5 h-3.5" aria-hidden="true" /> Pausar</>
-            )}
           </button>
           <button
             type="button"
-            onClick={() => {
-              setEditMode((v) => !v);
-              setPlacingKind(null);
-              setSelectedFurnId(null);
-            }}
-            aria-pressed={editMode}
-            className={editMode ? "ah-btn-primary !min-h-[34px] !px-2.5 text-xs" : "ah-btn-secondary !min-h-[34px] !px-2.5 text-xs"}
+            onClick={onOpenWardrobe}
+            className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
           >
-            <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-            {editMode ? "Concluir Edição" : "Editar Móveis"}
+            <IconWardrobe size={15} />
+            Guarda-Roupa ({wardrobeCount})
+          </button>
+          <button
+            type="button"
+            onClick={onToggleMotion}
+            aria-pressed={pauseMotion}
+            className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
+          >
+            <IconPause paused={pauseMotion} size={14} />
+            {pauseMotion ? "Retomar movimento" : "Pausar movimento"}
           </button>
         </div>
       </div>
 
-      <div className="relative w-full bg-[#dfe7d6]">
+      {/* Signature Pixel-Art Studio House Canvas */}
+      <div className="relative w-full bg-[#1f1b1b]">
         <canvas
           ref={canvasRef}
           onMouseMove={handleMouseMove}
           onClick={handleClick}
           role="img"
-          aria-label={`Planta interativa da casa ${houseName} com ${agents.length} agentes, escritório com mesas, quartos com camas, sala de estar, guarda-roupa e armário Drive.`}
+          aria-label={`Planta ilustrada da casa ${houseName} com ${agents.length} agentes, mesas de trabalho, camas de descanso, sala de estar, guarda-roupa e armário Drive.`}
           className="w-full h-auto block cursor-pointer select-none"
           style={{ aspectRatio: `${LOGICAL_W} / ${LOGICAL_H}` }}
         />
       </div>
 
-      {editMode && (
-        <div
-          className="px-4 py-3 border-t space-y-2.5"
-          style={{ background: "var(--tint-sand)", borderColor: "var(--tint-sand-line)" }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold" style={{ color: "var(--gold-text)" }}>
-              Editor da Casa — Clique num móvel abaixo e depois no mapa para posicionar:
-            </span>
-            {selectedFurnId && (
-              <button
-                type="button"
-                onClick={removeSelectedFurniture}
-                className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border flex items-center gap-1 cursor-pointer"
-                style={{ background: "#fdf2f1", borderColor: "#e6b8b3", color: "var(--status-error)" }}
-              >
-                <Trash2 className="w-3.5 h-3.5" /> Remover selecionado
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {FURNITURE_CATALOG.map((item) => (
-              <button
-                key={item.kind}
-                type="button"
-                onClick={() => setPlacingKind((curr) => (curr === item.kind ? null : item.kind))}
-                className="text-xs px-2.5 py-1.5 rounded-lg border font-medium flex items-center gap-1 cursor-pointer"
-                style={{
-                  background: placingKind === item.kind ? "var(--green)" : "var(--paper-bright)",
-                  color: placingKind === item.kind ? "#fffef9" : "var(--ink)",
-                  borderColor: placingKind === item.kind ? "var(--green)" : "var(--line-card)",
-                }}
-              >
-                <Plus className="w-3 h-3" aria-hidden="true" />
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
+      {/* Accessible status bar */}
       <div
         className="px-4 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
-        style={{ borderColor: "var(--line)", background: "var(--paper-bright)", color: "var(--muted)" }}
+        style={{ borderColor: "var(--line)", background: "var(--white)", color: "var(--muted)" }}
       >
-        <p className="m-0 font-medium" aria-live="polite">{hint}</p>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              const coffee = furniture.find((f) => f.kind === "coffee");
-              if (coffee) spawnParticles(coffee.x + 40, coffee.y + 10, "☕", "#6b4423", 4);
-              onNotify("Café fresquinho servido na sala!");
-            }}
-            className="underline cursor-pointer hover:opacity-80 inline-flex items-center gap-1"
-          >
-            <Coffee className="w-3.5 h-3.5" aria-hidden="true" /> Passar café
-          </button>
-          <span>·</span>
-          <button
-            type="button"
-            onClick={() => {
-              if (agents[0]) onSelectAgent(agents[0].id);
-            }}
-            className="underline cursor-pointer hover:opacity-80 inline-flex items-center gap-1"
-          >
-            <Users className="w-3.5 h-3.5" aria-hidden="true" /> Focar 1º agente
-          </button>
-        </div>
+        <p className="m-0 font-medium" aria-live="polite">
+          {hint}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            if (agents[0]) onSelectAgent(agents[0].id);
+          }}
+          className="underline cursor-pointer font-medium"
+          style={{ color: "var(--brand-red)" }}
+        >
+          Selecionar primeiro agente
+        </button>
       </div>
     </div>
   );

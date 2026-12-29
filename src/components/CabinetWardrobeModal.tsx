@@ -1,27 +1,22 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import {
-  Archive,
-  ExternalLink,
-  FilePlus2,
-  FolderOpen,
-  Link2,
-  Pin,
-  PinOff,
-  Shirt,
-  Sparkles,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
 import type {
   AgentProfile,
   CabinetFile,
   WardrobeCategory,
   WardrobeItem,
 } from "@/types/house";
-import { AVATAR_PALETTES } from "@/lib/house-presets";
+import {
+  IconCabinet,
+  IconClose,
+  IconLink,
+  IconPin,
+  IconPlus,
+  IconTrash,
+  IconUpload,
+  IconWardrobe,
+} from "./HouseIcons";
 
 interface CabinetWardrobeModalProps {
   mode: "cabinet" | "wardrobe";
@@ -55,14 +50,12 @@ export function CabinetWardrobeModal({
   const [search, setSearch] = useState("");
   const [editingFileId, setEditingFileId] = useState<string | null>(files[0]?.id ?? null);
 
-  // New note / link state
   const [showNewForm, setShowNewForm] = useState<"none" | "note" | "gdrive">("none");
   const [newTitle, setNewTitle] = useState("");
   const [newFolder, setNewFolder] = useState("Processos");
   const [newContent, setNewContent] = useState("");
   const [newLinkUrl, setNewLinkUrl] = useState("");
 
-  // Wardrobe state
   const [targetAgentId, setTargetAgentId] = useState<string>(agents[0]?.id ?? "");
   const [wName, setWName] = useState("");
   const [wCategory, setWCategory] = useState<WardrobeCategory>("prompt_template");
@@ -106,7 +99,7 @@ export function CabinetWardrobeModal({
           ? `Referência externa do Google Drive vinculada em ${new Date().toLocaleDateString("pt-BR")}.`
           : ""),
       externalUrl: isLink ? newLinkUrl.trim() : undefined,
-      tags: isLink ? ["google-drive", "externo"] : ["nota"],
+      tags: isLink ? ["google-drive"] : ["nota"],
       pinnedForContext: true,
       createdAt: now,
       updatedAt: now,
@@ -118,7 +111,7 @@ export function CabinetWardrobeModal({
     setNewTitle("");
     setNewContent("");
     setNewLinkUrl("");
-    onNotify(`"${file.name}" salvo no Armário (Drive da Casa).`);
+    onNotify(`"${file.name}" salvo no Armário.`);
   }
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -134,7 +127,7 @@ export function CabinetWardrobeModal({
       ) {
         content = (await f.text()).slice(0, 50000);
       } else {
-        content = `[Arquivo binário armazenado localmente no Drive da Casa]\nNome: ${f.name}\nTipo: ${f.type || "desconhecido"}\nTamanho: ${Math.round(f.size / 1024)} KB.\nAdicione notas ou resumo abaixo para os agentes consultarem.`;
+        content = `[Arquivo armazenado localmente no Armário Drive]\nNome: ${f.name}\nTipo: ${f.type || "desconhecido"}\nTamanho: ${Math.round(f.size / 1024)} KB.`;
       }
       added.push({
         id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -153,7 +146,7 @@ export function CabinetWardrobeModal({
     }
     onUpdateFiles([...added, ...files]);
     if (added[0]) setEditingFileId(added[0].id);
-    onNotify(`${added.length} arquivo(s) guardado(s) no Armário (IndexedDB).`);
+    onNotify(`${added.length} arquivo(s) guardado(s) no Armário.`);
     e.target.value = "";
   }
 
@@ -187,12 +180,8 @@ export function CabinetWardrobeModal({
       id: `wardrobe-${Date.now()}`,
       name: wName.trim(),
       category: wCategory,
-      description: wDesc.trim() || "Item salvo no Guarda-Roupa da casa.",
+      description: wDesc.trim() || "Habilidade salva no Guarda-Roupa.",
       content: wContent.trim(),
-      outfitPalette:
-        wCategory === "outfit"
-          ? AVATAR_PALETTES[wardrobe.length % AVATAR_PALETTES.length]
-          : undefined,
       tags: [wCategory],
       createdAt: new Date().toISOString(),
     };
@@ -207,55 +196,63 @@ export function CabinetWardrobeModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: "rgba(22, 59, 48, 0.55)" }}
+      style={{ background: "rgba(26, 22, 22, 0.65)" }}
       role="dialog"
       aria-modal="true"
       aria-label="Armário Drive e Guarda-Roupa da Casa"
     >
       <div
-        className="ah-card w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
-        style={{ background: "var(--paper)" }}
+        className="ah-card-roof w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden"
+        style={{ background: "var(--white)" }}
       >
-        {/* Modal header */}
         <div
-          className="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3"
-          style={{ borderColor: "var(--line)", background: "var(--paper-bright)" }}
+          className="px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-3"
+          style={{ borderColor: "var(--line)", background: "var(--white)" }}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center border" style={{ borderColor: "var(--line-strong)" }}>
             <button
               type="button"
               onClick={() => onChangeMode("cabinet")}
-              className={mode === "cabinet" ? "ah-btn-primary !min-h-[38px] text-sm" : "ah-btn-secondary !min-h-[38px] text-sm"}
+              className="px-4 py-2 text-xs font-semibold border-r cursor-pointer flex items-center gap-2"
+              style={{
+                borderColor: "var(--line-strong)",
+                background: mode === "cabinet" ? "var(--brand-red)" : "var(--white)",
+                color: mode === "cabinet" ? "var(--white)" : "var(--ink)",
+              }}
             >
-              <Archive className="w-4 h-4" aria-hidden="true" />
-              Armário · Drive da Casa ({files.length})
+              <IconCabinet size={15} />
+              Armário Drive ({files.length})
             </button>
             <button
               type="button"
               onClick={() => onChangeMode("wardrobe")}
-              className={mode === "wardrobe" ? "ah-btn-primary !min-h-[38px] text-sm" : "ah-btn-secondary !min-h-[38px] text-sm"}
+              className="px-4 py-2 text-xs font-semibold cursor-pointer flex items-center gap-2"
+              style={{
+                background: mode === "wardrobe" ? "var(--brand-red)" : "var(--white)",
+                color: mode === "wardrobe" ? "var(--white)" : "var(--ink)",
+              }}
             >
-              <Shirt className="w-4 h-4" aria-hidden="true" />
-              Guarda-Roupa · Skills & Trajes ({wardrobe.length})
+              <IconWardrobe size={15} />
+              Guarda-Roupa ({wardrobe.length})
             </button>
           </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar janela"
-            className="p-2 rounded-lg border cursor-pointer"
-            style={{ borderColor: "var(--line-card)", background: "var(--paper)" }}
+            className="p-2 border cursor-pointer"
+            style={{ borderColor: "var(--line-strong)", background: "var(--white)" }}
           >
-            <X className="w-4 h-4" />
+            <IconClose size={16} />
           </button>
         </div>
 
         {mode === "cabinet" ? (
           <div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-12">
-            {/* Left column: Folders & File List */}
             <div
               className="md:col-span-5 border-r p-4 overflow-y-auto space-y-3"
-              style={{ borderColor: "var(--line)", background: "var(--paper-deep)" }}
+              style={{ borderColor: "var(--line)", background: "var(--surface-page)" }}
             >
               <div className="flex flex-wrap gap-1.5">
                 <button
@@ -263,21 +260,21 @@ export function CabinetWardrobeModal({
                   onClick={() => setShowNewForm(showNewForm === "note" ? "none" : "note")}
                   className="ah-btn-primary !min-h-[34px] !px-3 text-xs"
                 >
-                  <FilePlus2 className="w-3.5 h-3.5" /> Nova Nota
+                  <IconPlus size={13} /> Nova nota
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
                 >
-                  <Upload className="w-3.5 h-3.5" /> Subir Arquivo
+                  <IconUpload size={13} /> Subir arquivo
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowNewForm(showNewForm === "gdrive" ? "none" : "gdrive")}
                   className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
                 >
-                  <Link2 className="w-3.5 h-3.5" /> Link Google Drive
+                  <IconLink size={13} /> Link Google Drive
                 </button>
                 <input
                   ref={fileInputRef}
@@ -289,10 +286,7 @@ export function CabinetWardrobeModal({
               </div>
 
               {showNewForm !== "none" && (
-                <form
-                  onSubmit={handleCreateNote}
-                  className="ah-card p-3 space-y-2.5"
-                >
+                <form onSubmit={handleCreateNote} className="ah-card p-3 space-y-2.5">
                   <p className="text-xs font-bold">
                     {showNewForm === "gdrive"
                       ? "Vincular pasta ou arquivo do Google Drive"
@@ -303,7 +297,7 @@ export function CabinetWardrobeModal({
                     required
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder={showNewForm === "gdrive" ? "Nome da pasta/documento" : "Ex.: Fluxo_Vendas.md"}
+                    placeholder={showNewForm === "gdrive" ? "Nome da pasta ou documento" : "Ex.: Fluxo_Vendas.md"}
                     className="ah-input !min-h-[36px] text-xs"
                   />
                   {showNewForm === "gdrive" ? (
@@ -328,11 +322,7 @@ export function CabinetWardrobeModal({
                     rows={3}
                     value={newContent}
                     onChange={(e) => setNewContent(e.target.value)}
-                    placeholder={
-                      showNewForm === "gdrive"
-                        ? "Resumo/notas para os agentes saberem o que há nesse link..."
-                        : "Conteúdo em Markdown ou texto..."
-                    }
+                    placeholder="Conteúdo em Markdown ou resumo para os agentes..."
                     className="ah-input !min-h-[70px] text-xs"
                   />
                   <div className="flex justify-end gap-2">
@@ -344,7 +334,7 @@ export function CabinetWardrobeModal({
                       Cancelar
                     </button>
                     <button type="submit" className="ah-btn-primary !min-h-[32px] !px-3 text-xs">
-                      Salvar no Armário
+                      Salvar
                     </button>
                   </div>
                 </form>
@@ -359,19 +349,19 @@ export function CabinetWardrobeModal({
                 className="ah-input !min-h-[36px] text-xs"
               />
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1">
                 {folders.map((folder) => (
                   <button
                     key={folder}
                     type="button"
                     onClick={() => setSelectedFolder(folder)}
-                    className="text-[11px] font-semibold px-2.5 py-1 rounded-full border cursor-pointer"
+                    className="text-[11px] font-semibold px-2.5 py-1 border cursor-pointer"
                     style={{
                       background:
-                        selectedFolder === folder ? "var(--green)" : "var(--paper-bright)",
-                      color: selectedFolder === folder ? "#fffef9" : "var(--ink)",
+                        selectedFolder === folder ? "var(--charcoal)" : "var(--white)",
+                      color: selectedFolder === folder ? "var(--white)" : "var(--ink)",
                       borderColor:
-                        selectedFolder === folder ? "var(--green)" : "var(--line-card)",
+                        selectedFolder === folder ? "var(--charcoal)" : "var(--line)",
                     }}
                   >
                     {folder}
@@ -379,7 +369,7 @@ export function CabinetWardrobeModal({
                 ))}
               </div>
 
-              <div className="space-y-1.5">
+              <div className="border bg-white" style={{ borderColor: "var(--line)" }}>
                 {filteredFiles.map((file) => {
                   const selected = activeFile?.id === file.id;
                   return (
@@ -391,17 +381,17 @@ export function CabinetWardrobeModal({
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") setEditingFileId(file.id);
                       }}
-                      className="p-2.5 rounded-lg border cursor-pointer flex items-start justify-between gap-2"
+                      className="p-2.5 border-b last:border-b-0 cursor-pointer flex items-start justify-between gap-2"
                       style={{
-                        background: selected ? "var(--tint-sage)" : "var(--paper-bright)",
-                        borderColor: selected ? "var(--green)" : "var(--line-card)",
+                        borderColor: "var(--line)",
+                        background: selected ? "var(--red-50)" : "var(--white)",
+                        borderLeft: selected ? "3px solid var(--brand-red)" : "3px solid transparent",
                       }}
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate">{file.name}</p>
                         <p className="text-[11px]" style={{ color: "var(--muted)" }}>
-                          <FolderOpen className="w-3 h-3 inline mr-1" />
-                          {file.folder} · {Math.max(1, Math.round(file.sizeBytes / 1024))} KB
+                          {file.folder} — {Math.max(1, Math.round(file.sizeBytes / 1024))} KB
                         </p>
                       </div>
                       <button
@@ -415,18 +405,13 @@ export function CabinetWardrobeModal({
                             ? "Fixado no contexto dos agentes"
                             : "Fixar para agentes lerem"
                         }
-                        className="p-1.5 rounded-md border cursor-pointer shrink-0"
+                        className="p-1.5 border cursor-pointer shrink-0"
                         style={{
-                          background: file.pinnedForContext ? "var(--tint-sand)" : "transparent",
-                          borderColor: "var(--line)",
-                          color: file.pinnedForContext ? "var(--gold-text)" : "var(--muted)",
+                          background: file.pinnedForContext ? "var(--red-50)" : "var(--white)",
+                          borderColor: file.pinnedForContext ? "var(--brand-red)" : "var(--line)",
                         }}
                       >
-                        {file.pinnedForContext ? (
-                          <Pin className="w-3.5 h-3.5" />
-                        ) : (
-                          <PinOff className="w-3.5 h-3.5" />
-                        )}
+                        <IconPin pinned={file.pinnedForContext} size={13} />
                       </button>
                     </div>
                   );
@@ -439,7 +424,6 @@ export function CabinetWardrobeModal({
               </div>
             </div>
 
-            {/* Right column: File Editor / Preview */}
             <div className="md:col-span-7 p-5 overflow-y-auto flex flex-col gap-3">
               {activeFile ? (
                 <>
@@ -447,10 +431,7 @@ export function CabinetWardrobeModal({
                     <div>
                       <h3 className="font-bold text-base">{activeFile.name}</h3>
                       <p className="text-xs" style={{ color: "var(--muted)" }}>
-                        Pasta: <strong>{activeFile.folder}</strong> · Criado por {activeFile.createdBy} ·{" "}
-                        {activeFile.pinnedForContext
-                          ? "Fixado para contexto dos agentes"
-                          : "Não fixado"}
+                        Pasta: <strong>{activeFile.folder}</strong> — Autor: {activeFile.createdBy}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -461,22 +442,22 @@ export function CabinetWardrobeModal({
                           rel="noopener noreferrer"
                           className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" /> Abrir Google Drive
+                          Abrir Google Drive
                         </a>
                       )}
                       <button
                         type="button"
                         onClick={() => deleteFile(activeFile.id)}
                         className="ah-btn-secondary !min-h-[34px] !px-2.5 text-xs"
-                        style={{ color: "var(--status-error)" }}
+                        style={{ color: "var(--brand-red)" }}
                       >
-                        <Trash2 className="w-3.5 h-3.5" /> Excluir
+                        <IconTrash size={14} /> Excluir
                       </button>
                     </div>
                   </div>
 
                   <label htmlFor="cabinet-editor" className="text-xs font-semibold">
-                    Conteúdo / Notas indexadas para os agentes (salvo localmente em IndexedDB)
+                    Conteúdo indexado localmente em IndexedDB
                   </label>
                   <textarea
                     id="cabinet-editor"
@@ -494,15 +475,14 @@ export function CabinetWardrobeModal({
             </div>
           </div>
         ) : (
-          /* Wardrobe Tab */
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold text-base">
-                  Guarda-Roupa — Personas, Templates, Skills & Trajes
+                  Guarda-Roupa de Personas, Templates e Skills
                 </h3>
                 <p className="text-xs" style={{ color: "var(--muted)" }}>
-                  Aplique habilidades, personas ou visuais diretamente a qualquer morador da casa.
+                  Aplique instruções reutilizáveis diretamente a qualquer agente da casa.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -526,7 +506,7 @@ export function CabinetWardrobeModal({
                   onClick={() => setShowNewWardrobe((v) => !v)}
                   className="ah-btn-primary !min-h-[36px] !px-3 text-xs"
                 >
-                  + Guardar Item
+                  <IconPlus size={13} /> Guardar item
                 </button>
               </div>
             </div>
@@ -549,7 +529,6 @@ export function CabinetWardrobeModal({
                   <option value="persona">Persona</option>
                   <option value="prompt_template">Template de Prompt</option>
                   <option value="skill">Skill / Habilidade</option>
-                  <option value="outfit">Traje Visual</option>
                 </select>
                 <input
                   type="text"
@@ -563,7 +542,7 @@ export function CabinetWardrobeModal({
                   required
                   value={wContent}
                   onChange={(e) => setWContent(e.target.value)}
-                  placeholder="Instrução / prompt que será anexado ao agente..."
+                  placeholder="Instrução que será adicionada ao agente..."
                   className="ah-input text-xs md:col-span-2"
                 />
                 <div className="md:col-span-2 flex justify-end gap-2">
@@ -584,11 +563,11 @@ export function CabinetWardrobeModal({
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="font-bold text-sm">{item.name}</span>
                       <span
-                        className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border"
+                        className="text-[11px] font-semibold px-2 py-0.5 border"
                         style={{
-                          background: "var(--tint-sand)",
-                          borderColor: "var(--tint-sand-line)",
-                          color: "var(--gold-text)",
+                          background: "var(--red-50)",
+                          borderColor: "var(--red-200)",
+                          color: "var(--brand-red)",
                         }}
                       >
                         {item.category}
@@ -598,33 +577,20 @@ export function CabinetWardrobeModal({
                       {item.description}
                     </p>
                     <p
-                      className="text-xs p-2.5 rounded-lg border font-mono"
-                      style={{ background: "var(--paper-deep)", borderColor: "var(--line)" }}
+                      className="text-xs p-2.5 border font-mono"
+                      style={{ background: "var(--surface-page)", borderColor: "var(--line)" }}
                     >
                       {item.content}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    {item.outfitPalette ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs">
-                        <span
-                          className="w-4 h-4 rounded-full"
-                          style={{ background: item.outfitPalette.shirt }}
-                        />
-                        {item.outfitPalette.label}
-                      </span>
-                    ) : (
-                      <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-                        Reutilizável em qualquer agente
-                      </span>
-                    )}
+                  <div className="flex justify-end">
                     <button
                       type="button"
                       disabled={!targetAgentId}
                       onClick={() => onApplyWardrobeToAgent(targetAgentId, item)}
                       className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
                     >
-                      <Sparkles className="w-3.5 h-3.5" /> Aplicar no agente
+                      Aplicar no agente
                     </button>
                   </div>
                 </div>
