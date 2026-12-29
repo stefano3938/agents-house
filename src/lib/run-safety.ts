@@ -10,7 +10,7 @@ export const runErrors = {
   address: "Não posso abrir esse endereço. Inclua no briefing um link HTTPS público, direto e sem credenciais.",
   tools: "Não posso prosseguir. A ferramenta necessária falhou ou não está disponível neste modelo. Confira os anexos e a conexão ou escolha outro modelo.",
   credentials: "Não posso prosseguir com esse provedor. Confira a chave e teste o modelo em Conexões.",
-  limit: "O provedor atingiu o limite de uso. Aguarde um pouco ou escolha outro modelo.",
+  limit: "O provedor atingiu o limite de uso. Aguarde a renovação da cota ou escolha outro modelo / salve sua chave de API em Conexões.",
   size: "O contexto excedeu o limite do modelo. Reduza os anexos ou escolha um modelo com mais capacidade.",
   timeout: "O provedor demorou demais para responder. Tente novamente ou escolha outro modelo.",
   incomplete: "A resposta foi interrompida antes de terminar. Peça uma entrega mais curta ou mude de modelo.",

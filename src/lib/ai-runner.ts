@@ -423,7 +423,9 @@ export async function runHouseAgent(input: RunAgentInput): Promise<RunAgentOutpu
     } catch (err) {
       lastErr = err;
       const code = safeFailure(err).code;
-      if (["limit", "size", "empty"].includes(code) && i < candidateModels.length - 1) continue;
+      // A 429 from the shared free backend is organization-wide: trying other
+      // models on the same key only burns more of the daily quota.
+      if (["size", "empty"].includes(code) && i < candidateModels.length - 1) continue;
       break;
     }
   }
@@ -552,7 +554,9 @@ export async function streamHouseAgent(
         throw err;
       }
       const code = safeFailure(err).code;
-      if (["limit", "size", "empty"].includes(code) && i < candidateModels.length - 1) continue;
+      // A 429 from the shared free backend is organization-wide: trying other
+      // models on the same key only burns more of the daily quota.
+      if (["size", "empty"].includes(code) && i < candidateModels.length - 1) continue;
       break;
     }
   }
