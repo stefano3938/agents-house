@@ -1,11 +1,11 @@
 # Status do Projeto e Tarefas Faltantes até v1.0.0
 
-**Versão atual:** `v0.3.0` (pré-1.0, em desenvolvimento ativo)  
+**Versão atual:** `v0.3.1` (pré-1.0, em desenvolvimento ativo)  
 **Critério para `v1.0.0`:** produto completo, estável e validado pelo autor para acesso aberto de usuários finais.
 
 ---
 
-## Concluído até v0.3.0
+## Concluído até v0.3.1
 - [x] Estrutura Next.js 16 + React 19 + TypeScript + Tailwind v4 + Motion AI (`motion@15.0.3`) + 12 skills locais.
 - [x] Identidade visual arquitetônica em vermelho, branco e grafite (zero emojis, zero `lucide-react`, zero botões pill).
 - [x] Logo PNG com fundo transparente (`public/brand-logo.png`), clicável em todas as telas para retornar à home.

@@ -1,6 +1,6 @@
 # Arquitetura Técnica e Tecnologias Utilizadas
 
-## 1. Diagrama Arquitetural (v0.3.0 · 100% Web)
+## 1. Diagrama Arquitetural (v0.3.1 · 100% Web)
 
 ```mermaid
 flowchart LR

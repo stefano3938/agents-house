@@ -173,8 +173,8 @@ export const PROVIDER_CATALOG: Record<
     defaultModel: "openai/gpt-oss-120b",
     suggestedModels: [
       "openai/gpt-oss-120b",
-      "qwen/qwen3.8-27b",
       "openai/gpt-oss-20b",
+      "qwen/qwen3.8-27b",
     ],
     keyPlaceholder: "Configurado no servidor (usuário não precisa de chave)",
     description:

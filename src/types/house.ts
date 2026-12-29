@@ -148,6 +148,8 @@ export interface TaskRun {
   errorMessage?: string;
   tokensReported: number | null;
   latencyMs: number | null;
+  toolsUsed?: string[];
+  sources?: Array<{ title: string; url: string; publishedAt?: string }>;
   createdAt: string;
   completedAt?: string;
 }

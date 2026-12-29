@@ -35,13 +35,13 @@ const RunRequestSchema = z.object({
       z.object({
         name: z.string().max(160),
         folder: z.string().max(80),
-        content: z.string().max(12000),
+        content: z.string().max(24000),
         externalUrl: z.string().max(400).optional(),
       })
     )
     .max(8)
     .default([]),
-  previousAgentOutput: z.string().max(6000).optional(),
+  previousAgentOutput: z.string().max(12000).optional(),
 });
 
 export async function POST(request: Request) {

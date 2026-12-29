@@ -1,15 +1,15 @@
-# Agents House (v0.3.0 — em desenvolvimento)
+# Agents House (v0.3.1 — em desenvolvimento)
 
 **Aplicação web interativa em pixel art para criar, visualizar e delegar tarefas para agentes de IA dentro de uma casa — com banco de dados Neon Postgres, autenticação Better Auth, cofre criptografado AES-256-GCM para chaves de API, servidor MCP Web (Streamable HTTP com Bearer Token), Armário Drive, Guarda-Roupa e importação de perfis do [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) ou arquivos `.md`.**
 
 - **Repositório (GitHub):** [https://github.com/stefano3938/agents-house](https://github.com/stefano3938/agents-house)
 - **Produção (Vercel):** [https://agents-house.vercel.app](https://agents-house.vercel.app)
 - **Inspiração base:** [NosytLabs/agent-office](https://github.com/NosytLabs/agent-office) (MIT) · [Overworld](https://www.motionin.design/gallery/overworld) · [agency-agents](https://github.com/msitarzewski/agency-agents) (MIT)
-- **Stack atual (v0.3.0 · 100% Web):** Next.js 16 (App Router) + React 19 + Neon Postgres (`@neondatabase/serverless`) + Drizzle ORM + Better Auth + Vercel AI SDK 7 + Motion AI
+- **Stack atual (v0.3.1 · 100% Web):** Next.js 16 (App Router) + React 19 + Neon Postgres (`@neondatabase/serverless`) + Drizzle ORM + Better Auth + Vercel AI SDK 7 + Motion AI
 
 ---
 
-## Novidades da v0.3.0
+## Novidades da v0.3.1
 
 1. **Banco de Dados Neon Postgres + Drizzle ORM:** persistência completa de contas, casas, agentes, arquivos do Armário Drive, itens do Guarda-Roupa e histórico de entregas (`task_runs`) na nuvem.
 2. **Autenticação Real (Better Auth):** tela de login split 50/50 com abas **Entrar** e **Criar conta** (e-mail + senha com sessões em cookies seguros), preservando o acesso rápido em modo visitante.

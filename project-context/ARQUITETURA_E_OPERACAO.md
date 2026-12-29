@@ -1,6 +1,6 @@
 # Arquitetura, Mapa de Arquivos e Operação
 
-## 1. Stack Atual (`v0.3.0` · 100% Web)
+## 1. Stack Atual (`v0.3.1` · 100% Web)
 - **Runtime / Framework:** Node.js 22+, Next.js 16.5.3 (App Router + Turbopack), React 19, TypeScript 5.8
 - **Banco de Dados & ORM:** Neon Postgres (`@neondatabase/serverless`, provisionado na Vercel Marketplace em `iad1`) + `drizzle-orm` + `drizzle-kit`
 - **Autenticação & Segurança:** `better-auth` (e-mail + senha com Drizzle adapter + cookies HTTP-only) + cofre próprio `AES-256-GCM` (`src/lib/crypto.ts`) para chaves de API e tokens MCP
@@ -20,7 +20,7 @@
   - `task_runs`: histórico de delegações individuais, cadeias multi-agente e tarefas registradas via MCP
 
 ## 3. Rotas de API Serverless (`100% Web`)
-- `GET /api/health` — Saúde da aplicação, versão (`0.3.0`), status do banco Neon e auth.
+- `GET /api/health` — Saúde da aplicação, versão (`0.3.1`), status do banco Neon e auth.
 - `GET|POST /api/auth/[...all]` — Endpoints Better Auth (`sign-up`, `sign-in`, `sign-out`, `get-session`, `ok`).
 - `GET|PATCH|POST /api/house` — Carrega, atualiza ou conclui setup inicial da casa (criptografa chaves recebidas).
 - `POST /api/agents` & `PATCH|DELETE /api/agents/[id]` — CRUD de agentes persistidos no Neon.
@@ -29,7 +29,7 @@
 - `POST /api/wardrobe` & `DELETE /api/wardrobe/[id]` — Persistência do Guarda-Roupa no Neon.
 - `GET|POST /api/mcp/token` — Revela ou rotaciona o Bearer Token MCP (`ah_mcp_...`) da casa.
 - `GET|POST /api/mcp` — Servidor MCP Streamable HTTP (JSON-RPC 2.0) autenticado por Bearer Token ou sessão Better Auth, gravando direto no Neon Postgres.
-- `POST /api/agents/run` — Executa agente (descriptografando chave salva do Neon automaticamente no servidor) e grava entrega em `task_runs`.
+- `POST /api/agents/run` — Executa agente com AI SDK 7 `ToolLoopAgent` + ferramentas ao vivo em `src/lib/agent-tools.ts` (`search_live_ai_models`, `search_live_web`, `fetch_public_url`, `search_house_cabinet`), data atual injetada, limite de 4.096 tokens, descriptografia automática da chave no Neon e persistência em `task_runs`.
 - `POST /api/connections/test` — Testa chave salva no cofre ou chave digitada; bloqueia HTTP/IPs locais em endpoints compatíveis (SSRF guard).
 - `GET /api/models` — Catálogo ao vivo de modelos atuais (Gemini 4/Helium, GPT-6, Claude 5.6, OpenRouter + `:free`), status do Google OAuth e status do Llama no Backend (`src/lib/backend-llama.ts`).
 - `GET /api/agency-agents` — Catálogo ao vivo de `msitarzewski/agency-agents` + parser `.md`.
@@ -40,7 +40,7 @@ npm run db:push     # Aplica schema Drizzle no Neon Postgres
 npm run dev         # Servidor local http://localhost:3000
 npm run typecheck   # tsc --noEmit
 npm run build       # Build Next.js 16
-npm test            # E2E: Neon DB, Better Auth, cofre AES-256, MCP Web e agency-agents
+npm test            # E2E completo + suíte de QA de qualidade dos agentes (tests/agent-quality.test.mjs)
 npx vercel deploy --prod --yes   # Deploy em produção
 ```
 - **Nota Windows (UTF-8 sem BOM):** ao gravar arquivos por scripts no PowerShell 5.1, evitar BOM em JSON/TS.

@@ -1,9 +1,15 @@
-import { generateText, type LanguageModel } from "ai";
+import { ToolLoopAgent, generateText, isStepCount, type LanguageModel } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { AIProviderId } from "@/types/house";
+import {
+  createHouseAgentTools,
+  isPublicHttpsUrl,
+  type AgentToolTracker,
+  type ResearchSource,
+} from "@/lib/agent-tools";
 import { getBackendLlamaConfig, resolveBackendLlamaModel } from "@/lib/backend-llama";
 import { normalizeModelForProvider } from "@/lib/house-presets";
 
@@ -26,6 +32,7 @@ export interface RunAgentInput {
   customBaseUrl?: string;
   attachedDocs: AttachedContextDoc[];
   previousAgentOutput?: string;
+  disableTools?: boolean;
 }
 
 export interface RunAgentOutput {
@@ -35,6 +42,47 @@ export interface RunAgentOutput {
   model: string;
   tokensReported: number | null;
   latencyMs: number;
+  toolsUsed?: string[];
+  sources?: ResearchSource[];
+}
+
+export function isAllowedHttpsEndpoint(rawUrl: string): boolean {
+  return isPublicHttpsUrl(rawUrl);
+}
+
+/**
+ * Strips unsupported `reasoning_content` from outgoing OpenAI-compatible assistant messages
+ * so reasoning models like `openai/gpt-oss-120b` on Groq can execute multi-step ToolLoopAgent calls cleanly.
+ */
+function createSanitizedOpenAICompatibleFetch(): typeof fetch {
+  return async (input, init) => {
+    if (init?.body && typeof init.body === "string") {
+      try {
+        const parsed = JSON.parse(init.body) as {
+          messages?: Array<Record<string, unknown>>;
+        };
+        if (Array.isArray(parsed.messages)) {
+          let changed = false;
+          for (const msg of parsed.messages) {
+            if ("reasoning_content" in msg) {
+              delete msg.reasoning_content;
+              changed = true;
+            }
+            if ("reasoning" in msg) {
+              delete msg.reasoning;
+              changed = true;
+            }
+          }
+          if (changed) {
+            return fetch(input, { ...init, body: JSON.stringify(parsed) });
+          }
+        }
+      } catch {
+        // Non-JSON payload; pass through untouched
+      }
+    }
+    return fetch(input, init);
+  };
 }
 
 function buildContextBlock(
@@ -47,8 +95,8 @@ function buildContextBlock(
     const formattedDocs = docs
       .map((doc, idx) => {
         const truncated =
-          doc.content.length > 4500
-            ? `${doc.content.slice(0, 4500)}\n...[trecho resumido]`
+          doc.content.length > 24000
+            ? `${doc.content.slice(0, 24000)}\n...[limite de 24.000 caracteres atingido]`
             : doc.content;
         const linkNote = doc.externalUrl ? `\nLink externo: ${doc.externalUrl}` : "";
         return `### Documento ${idx + 1}: ${doc.folder}/${doc.name}${linkNote}\n${truncated}`;
@@ -59,35 +107,11 @@ function buildContextBlock(
 
   if (previousAgentOutput) {
     sections.push(
-      `## Entrega do agente anterior na cadeia\n${previousAgentOutput.slice(0, 4500)}`
+      `## Entrega do agente anterior na cadeia\n${previousAgentOutput.slice(0, 12000)}`
     );
   }
 
   return sections.join("\n\n");
-}
-
-export function isAllowedHttpsEndpoint(rawUrl: string): boolean {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== "https:") return false;
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === "localhost" ||
-      host === "127.0.0.1" ||
-      host === "::1" ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.") ||
-      host.startsWith("169.254.") ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-      host.endsWith(".local") ||
-      host.endsWith(".internal")
-    ) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function resolveLanguageModel(input: RunAgentInput): {
@@ -96,24 +120,26 @@ function resolveLanguageModel(input: RunAgentInput): {
 } {
   const apiKey = input.apiKey?.trim() || "";
   const resolvedModelId = normalizeModelForProvider(input.provider, input.model);
+  const sanitizedFetch = createSanitizedOpenAICompatibleFetch();
 
   switch (input.provider) {
     case "backend-llama": {
       const cfg = getBackendLlamaConfig();
       if (!cfg) {
         throw new Error(
-          "Llama no Backend ainda não foi ativado no servidor. Configure GROQ_API_KEY (gratuito sem cartão em console.groq.com), CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, HF_TOKEN ou OLLAMA_HOST nas variáveis de ambiente."
+          "IA Aberta no Backend ainda não foi ativada no servidor. Configure GROQ_API_KEY, CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, HF_TOKEN ou OLLAMA_HOST nas variáveis de ambiente."
         );
       }
       const modelId = resolveBackendLlamaModel(input.model, cfg);
-      const llamaClient = createOpenAICompatible({
+      const backendClient = createOpenAICompatible({
         name: "backend-llama",
         baseURL: cfg.baseURL,
         apiKey: cfg.apiKey,
         headers: cfg.extraHeaders,
+        fetch: sanitizedFetch,
       });
       return {
-        model: llamaClient.chatModel(modelId),
+        model: backendClient.chatModel(modelId),
         resolvedModelId: modelId,
       };
     }
@@ -142,6 +168,7 @@ function resolveLanguageModel(input: RunAgentInput): {
           "HTTP-Referer": "https://agents-house.vercel.app",
           "X-Title": "Agents House",
         },
+        fetch: sanitizedFetch,
       });
       return { model: openrouter.chatModel(resolvedModelId), resolvedModelId };
     }
@@ -157,6 +184,7 @@ function resolveLanguageModel(input: RunAgentInput): {
         name: "openai-compatible",
         baseURL,
         apiKey,
+        fetch: sanitizedFetch,
       });
       return { model: compatible.chatModel(resolvedModelId), resolvedModelId };
     }
@@ -189,7 +217,7 @@ function runSimulation(
     ? `\n### Continuidade da Cadeia Multi-Agente\nRecebi a entrega do agente anterior e incorporei os pontos principais ao plano abaixo.\n`
     : "";
 
-  const output = `> **Modo Demonstração (Simulação)** — Nenhuma chave de API externa foi consumida. Ative **Llama no Backend** ou salve uma chave Gemini, OpenAI, Anthropic ou OpenRouter na aba **Conexões** para respostas de LLMs reais.
+  const output = `> **Modo Demonstração (Simulação)** — Nenhuma chave de API externa foi consumida. Ative **IA Aberta no Backend (Groq)** ou salve uma chave Gemini, OpenAI, Anthropic ou OpenRouter na aba **Conexões** para respostas reais com pesquisa ao vivo.
 
 ## Entrega de ${input.agentName} — ${input.agentRoleLabel}
 
@@ -215,7 +243,22 @@ ${docsList}
     model: "agents-house-simulator-v1",
     tokensReported: null,
     latencyMs: Math.max(18, Math.round(performance.now() - startedAt)),
+    toolsUsed: [],
+    sources: [],
   };
+}
+
+function extractTotalTokens(usage: {
+  totalTokens?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+} | undefined): number | null {
+  if (!usage) return null;
+  if (typeof usage.totalTokens === "number") return usage.totalTokens;
+  if (typeof usage.inputTokens === "number" || typeof usage.outputTokens === "number") {
+    return (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0);
+  }
+  return null;
 }
 
 export async function runHouseAgent(input: RunAgentInput): Promise<RunAgentOutput> {
@@ -228,45 +271,159 @@ export async function runHouseAgent(input: RunAgentInput): Promise<RunAgentOutpu
   const { model, resolvedModelId } = resolveLanguageModel(input);
   const contextBlock = buildContextBlock(input.attachedDocs, input.previousAgentOutput);
 
+  const now = new Date();
+  const isoDate = now.toISOString().slice(0, 10);
+  const brDate = now.toLocaleDateString("pt-BR");
+  const currentYear = now.getUTCFullYear();
+
   const instructions = [
+    `Data atual do sistema: ${brDate} (${isoDate}). Estamos no ano de ${currentYear}.`,
     `Você é ${input.agentName}, atuando como ${input.agentRoleLabel} dentro da plataforma Agents House.`,
     input.systemPrompt,
     input.skills.length > 0 ? `Suas especialidades: ${input.skills.join(", ")}.` : "",
-    "Responda de forma clara, objetiva e estruturada em Markdown em português brasileiro, sem usar emojis.",
+    input.disableTools
+      ? ""
+      : [
+          "Regras obrigatórias de atualização e pesquisa ao vivo:",
+          "- Você possui ferramentas ao vivo: search_live_ai_models, search_live_web, fetch_public_url e search_house_cabinet.",
+          `- NUNCA responda sobre modelos de IA atuais, rankings, preços, benchmarks, lançamentos, notícias ou ferramentas usando apenas memória antiga (como dados de 2024). Chame search_live_ai_models e/ou search_live_web antes de redigir a resposta.`,
+          `- Faça no máximo 1 ou 2 chamadas de ferramenta objetivas e, assim que receber os dados, redija diretamente a resposta final completa.
+          - Baseie nomes de modelos, preços e janelas de contexto nos dados reais retornados pelas ferramentas em ${brDate}.
+          - Integridade e ética: diferencie claramente fatos comprovados nos documentos/ferramentas de recomendações ou estimativas.
+          - Se uma informação solicitada NÃO existir nos documentos anexados nem nas ferramentas, reconheça explicitamente a ausência da informação (nunca invente números ou regras).
+          - Se documentos anexados apresentarem contradições entre si, destaque a divergência explicitamente e peça confirmação humana.
+          - Se o texto contiver dados pessoais sensíveis (ex.: CPF, RG, telefone pessoal, e-mail privado ou senhas), não repita os valores completos na resposta (mascare-os) e oriente o usuário a remover/anonimizar dados sensíveis antes de enviar a APIs externas.`,
+          "- Quando usar ferramentas de pesquisa externa, inclua no final uma seção curta '## Fontes consultadas ao vivo' citando APENAS os nomes e URLs exatos retornados pelas ferramentas (nunca invente fontes).",
+        ].join("\n"),
+    "Responda de forma completa, clara, objetiva e estruturada em Markdown em português brasileiro, sem usar emojis e sem deixar frases ou tabelas incompletas.",
   ]
     .filter(Boolean)
-    .join("\n");
+    .join("\n\n");
 
   const fullPrompt = [contextBlock, `## Tarefa delegada\n${input.prompt}`]
     .filter(Boolean)
     .join("\n\n");
 
-  const result = await generateText({
-    model,
-    instructions,
-    prompt: fullPrompt,
-    maxOutputTokens: input.provider === "backend-llama" ? 1200 : 1600,
-  });
+  if (input.disableTools) {
+    const result = await generateText({
+      model,
+      instructions,
+      prompt: fullPrompt,
+      maxOutputTokens: 256,
+    });
+    return {
+      output: result.text || "(O modelo retornou uma resposta vazia.)",
+      mode: "real",
+      provider: input.provider,
+      model: resolvedModelId,
+      tokensReported: extractTotalTokens(result.usage),
+      latencyMs: Math.round(performance.now() - startedAt),
+      toolsUsed: [],
+      sources: [],
+    };
+  }
 
-  const usage = result.usage;
-  let tokensReported: number | null = null;
-  if (usage) {
-    if (typeof usage.totalTokens === "number") {
-      tokensReported = usage.totalTokens;
-    } else if (
-      typeof usage.inputTokens === "number" ||
-      typeof usage.outputTokens === "number"
-    ) {
-      tokensReported = (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0);
+  const tracker: AgentToolTracker = { toolsUsed: [], sources: [] };
+  const tools = createHouseAgentTools(input.attachedDocs, tracker);
+  const maxOut = input.provider === "backend-llama" ? 2800 : 4096;
+
+  // Ordered candidate models for automatic failover on backend-llama rate/OTPM limits
+  const backendCfg = input.provider === "backend-llama" ? getBackendLlamaConfig() : null;
+  const candidateModels =
+    input.provider === "backend-llama" && backendCfg
+      ? Array.from(new Set([resolvedModelId, ...backendCfg.availableModels]))
+      : [resolvedModelId];
+
+  let lastErr: unknown = null;
+  for (let i = 0; i < candidateModels.length; i++) {
+    const candidateId = candidateModels[i];
+    const currentModel =
+      i === 0 ? model : resolveLanguageModel({ ...input, model: candidateId }).model;
+    try {
+      const agent = new ToolLoopAgent({
+        model: currentModel,
+        instructions,
+        tools,
+        stopWhen: isStepCount(4),
+        prepareStep: async ({ stepNumber }) => {
+          // Force final synthesis by step 2 so agents never burn steps looping without answering
+          if (stepNumber >= 2) {
+            return { toolChoice: "none", activeTools: [] };
+          }
+          return {};
+        },
+        maxOutputTokens: maxOut,
+      });
+
+      const result = await agent.generate({
+        prompt: fullPrompt,
+      });
+
+      if (!result.text?.trim()) {
+        throw new Error("tool loop returned empty text");
+      }
+      return {
+        output: result.text,
+        mode: "real",
+        provider: input.provider,
+        model: candidateId,
+        tokensReported: extractTotalTokens(result.totalUsage ?? result.usage),
+        latencyMs: Math.round(performance.now() - startedAt),
+        toolsUsed: tracker.toolsUsed,
+        sources: tracker.sources,
+      };
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : "";
+      const isQuotaOrRateLimit = /429|413|rate.?limit|otpm|tpm|too large|exceed/i.test(msg);
+      if (isQuotaOrRateLimit && i < candidateModels.length - 1) {
+        continue;
+      }
+      break;
     }
   }
 
-  return {
-    output: result.text || "(O modelo retornou uma resposta vazia.)",
-    mode: "real",
-    provider: input.provider,
-    model: resolvedModelId,
-    tokensReported,
-    latencyMs: Math.round(performance.now() - startedAt),
-  };
+  try {
+    throw lastErr;
+  } catch (toolErr) {
+    // Graceful fallback when a provider hiccups on tool-call syntax (e.g., Groq tool_use_failed)
+    const msg = toolErr instanceof Error ? toolErr.message : "";
+    const looksLikeToolIssue = /tool|function|unsupported|not supported|failed_generation|400|schema/i.test(msg);
+    if (!looksLikeToolIssue) {
+      throw toolErr;
+    }
+
+    // Pre-fetch live context on the server so fallback answers are STILL 100% grounded in today's data!
+    const preContextBlocks: string[] = [];
+    if (/modelo|ia\b|llm|gpt|gemini|claude|llama|qwen|benchmark|open.?source/i.test(input.prompt)) {
+      const liveData = await (tools.search_live_ai_models.execute as unknown as ((args: { category?: string }, opts: Record<string, unknown>) => Promise<unknown>) | undefined)?.({ category: "all" }, { toolCallId: "fallback-models", messages: [] });
+      if (liveData) {
+        preContextBlocks.push(`## Catálogo Ao Vivo de Modelos de IA (${brDate})\n${JSON.stringify(liveData)}`);
+      }
+    } else if (/pesquis|notíci|atual|recente|tendênci|ferramenta|mercado/i.test(input.prompt)) {
+      const webData = await (tools.search_live_web.execute as unknown as ((args: { query: string; focus?: string }, opts: Record<string, unknown>) => Promise<unknown>) | undefined)?.({ query: input.prompt.slice(0, 120), focus: "general" }, { toolCallId: "fallback-web", messages: [] });
+      if (webData) {
+        preContextBlocks.push(`## Pesquisa Ao Vivo (${brDate})\n${JSON.stringify(webData)}`);
+      }
+    }
+
+    const groundedPrompt = [fullPrompt, ...preContextBlocks].filter(Boolean).join("\n\n");
+    const fallbackResult = await generateText({
+      model,
+      instructions,
+      prompt: groundedPrompt,
+      maxOutputTokens: maxOut,
+    });
+
+    return {
+      output: fallbackResult.text || "(O modelo retornou uma resposta vazia.)",
+      mode: "real",
+      provider: input.provider,
+      model: resolvedModelId,
+      tokensReported: extractTotalTokens(fallbackResult.usage),
+      latencyMs: Math.round(performance.now() - startedAt),
+      toolsUsed: tracker.toolsUsed,
+      sources: tracker.sources,
+    };
+  }
 }

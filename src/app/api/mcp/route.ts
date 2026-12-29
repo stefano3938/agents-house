@@ -235,7 +235,7 @@ export async function GET(request: Request) {
   if (!auth) {
     return NextResponse.json({
       protocol: "Model Context Protocol (JSON-RPC 2.0 Streamable HTTP)",
-      serverInfo: { name: "agents-house-mcp", version: "0.3.0" },
+      serverInfo: { name: "agents-house-mcp", version: "0.3.1" },
       authRequired: true,
       authHeader: "Authorization: Bearer <token-mcp-da-casa>",
       storageMode: "neon-postgres",
@@ -252,7 +252,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     protocol: "Model Context Protocol (JSON-RPC 2.0 Streamable HTTP)",
-    serverInfo: { name: "agents-house-mcp", version: "0.3.0" },
+    serverInfo: { name: "agents-house-mcp", version: "0.3.1" },
     storageMode: "neon-postgres",
     houseName: auth.house.name,
     authenticatedVia: auth.authVia,
@@ -290,7 +290,7 @@ export async function POST(request: Request) {
         result: {
           protocolVersion: "2024-11-05",
           capabilities: { tools: {}, resources: {} },
-          serverInfo: { name: "agents-house-mcp", version: "0.3.0" },
+          serverInfo: { name: "agents-house-mcp", version: "0.3.1" },
         },
       });
     }

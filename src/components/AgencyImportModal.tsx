@@ -8,6 +8,7 @@ import {
   type ParsedMarkdownAgent,
 } from "@/lib/agent-markdown";
 import { getAnimalImage } from "@/lib/house-presets";
+import { useDialogAccessibility } from "@/lib/use-dialog-accessibility";
 import {
   IconClose,
   IconDownload,
@@ -51,7 +52,9 @@ export function AgencyImportModal({
   const [importingPath, setImportingPath] = useState<string | null>(null);
 
   // Markdown file / raw paste state
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  useDialogAccessibility(dialogRef, onClose);
   const [mdFilename, setMdFilename] = useState("");
   const [mdText, setMdText] = useState("");
   const [mdError, setMdError] = useState("");
@@ -164,8 +167,13 @@ export function AgencyImportModal({
       role="dialog"
       aria-modal="true"
       aria-label="Importar perfil de agente"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <motion.div
+        ref={dialogRef}
+        tabIndex={-1}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", visualDuration: 0.28, bounce: 0.08 }}

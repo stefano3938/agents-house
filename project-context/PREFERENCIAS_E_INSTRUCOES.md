@@ -37,7 +37,7 @@ Registro consolidado de todas as preferências visuais, de produto e de fluxo de
 
 ## 6. Fluxo de Trabalho e Versionamento
 - **Idioma:** toda a interface, mensagens e documentação em português do Brasil.
-- **Versionamento semântico pré-1.0:** manter versões `0.x.y` (atual `0.3.0`) enquanto o produto estiver em evolução; reservar `1.0.0` apenas para quando o projeto estiver pronto para uso final por usuários.
+- **Versionamento semântico pré-1.0:** manter versões `0.x.y` (atual `0.3.1`) enquanto o produto estiver em evolução; reservar `1.0.0` apenas para quando o projeto estiver pronto para uso final por usuários.
 - **Deploy na Vercel:** validar sempre localmente primeiro (`npm run typecheck`, `npm run build`, `npm test` e inspeção visual em navegador) e publicar na Vercel somente quando solicitado/aprovado.
 - **Memória versionada:** manter instruções, skills, modelos e tarefas pendentes dentro do próprio repositório (sem esconder no `.gitignore`).
 

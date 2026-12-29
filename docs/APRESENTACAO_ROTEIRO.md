@@ -1,12 +1,15 @@
-# Roteiro de Apresentação Técnica (Agents House)
+# Roteiro de Apresentação Técnica — Agents House (v0.3.1)
 
-## 1. Problema e Proposta
-- Equipes que utilizam IA em chats isolados perdem contexto documental e visibilidade sobre tarefas delegadas.
-- O Agents House organiza a equipe de IA dentro de uma casa interativa 2D 100% web com banco Neon Postgres, autenticação Better Auth, Armário Drive, Guarda-Roupa de habilidades, cofre AES-256-GCM de chaves de API e servidor MCP HTTP.
+**Duração sugerida:** 7 minutos e 30 segundos (8 etapas)  
+**Regra de segurança durante a demonstração:** **NUNCA** revelar chaves de API ou o Bearer Token MCP em tela; apresentar apenas os valores mascarados (`sk-p••••` e `ah_m••••`) e demonstrar o funcionamento via botão de teste.
 
-## 2. Demonstração da Solução
-1. **Página Inicial Interativa:** explorar a casa ao vivo sem scroll vertical, interagir com cômodos e ícones de agentes e clicar em **Iniciar**.
-2. **Login e Montagem da Equipe:** criar conta real (Better Auth + Neon Postgres), montar 1 a 8 agentes (incluindo importação do `agency-agents` ou `.md`) e salvar chave de API criptografada.
-3. **Armário Drive e Guarda-Roupa:** abrir o Armário (pastas, notas Markdown, uploads, links do Google Drive) e aplicar uma skill do Guarda-Roupa.
-4. **Delegação e Cadeia Multi-Agente:** anexar arquivos do Armário, delegar tarefa e acompanhar os animais pixel art trabalhando e gravando a entrega no banco.
-5. **Conexões (BYOK + MCP Web):** demonstrar dica mascarada da chave AES-256, revelar Bearer Token MCP da casa e testar `/api/mcp` ao vivo.
+| Etapa | Tempo | Foco da Apresentação | Pontos-Chave para Falar e Mostrar |
+| --- | --- | --- | --- |
+| **1. Problema organizacional** | 45 s | Contexto de negócio (cenário simulado) | Apresentar o cenário simulado do Departamento de Atendimento e Operações: 480 chamados/mês, tempo médio de 6,4h e meta de redução de 35% (para 4,16h). Explicar explicitamente que os números são simulados para validação acadêmica. |
+| **2. Processo anterior e dores** | 45 s | Fragmentação e retrabalho | Mostrar os 3 gargalos do briefing: triagem manual repetitiva, manuais espalhados em várias pastas e falta de padronização na revisão final em chats de IA isolados. |
+| **3. Proposta do Agents House** | 45 s | Casa visual 100% web | Abrir a página inicial (https://agents-house.vercel.app) sem scroll vertical, mostrar a casa interativa em pixel art com os 8 agentes e explicar o valor do **Armário Drive** (contexto reutilizável) e do **Guarda-Roupa** (templates/skills). |
+| **4. Arquitetura e tecnologias** | 1 min | Engenharia e segurança | Explicar a arquitetura Next.js 16 + React 19 + Neon Postgres + Drizzle ORM + Better Auth (e-mail/senha e Google OAuth) + cofre AES-256-GCM + Vercel AI SDK 7 (`ToolLoopAgent`) + MCP HTTP (`/api/mcp`). |
+| **5. Demonstração com IA real** | 2 min | Execução ao vivo na casa | Entrar na casa, abrir o **Armário Drive** (mostrar os documentos Q4 e fechar com `Escape`), selecionar um agente clicando na casa, executar uma delegação real via **Groq (`openai/gpt-oss-120b`)** analisando o Briefing Q4 e mostrar a entrega (`IA Real`, tokens, latência e selo `Pesquisa ao vivo`). Mostrar brevemente a aba **Conexões** mantendo o token MCP **mascarado**. |
+| **6. Resultados e indicadores** | 1 min | Evidências mensuráveis | Apresentar os resultados da bateria de 8 casos de qualidade de IA (8/8 aprovados: 3 gargalos, cálculo exato de 4,16h, anti-alucinação, detecção de contradição SLA 2h vs 8h, documento 10k sem truncamento, cadeia multi-agente, privacidade e pesquisa ao vivo 2026) + latências medidas e testes de responsividade/teclado. |
+| **7. Ética, privacidade e limitações** | 45 s | IA responsável e transparência | Explicar o fluxo de dados (o que vai ao Neon vs provedores de IA), o aviso discreto de revisão humana e dados sensíveis antes do envio, os testes de privacidade/anti-alucinação e limitações honestas (sem extração de PDF/DOCX binários ainda; cadeia sequencial sem revalidação automática de etapas). |
+| **8. Evoluções e conclusão** | 30 s | Roadmap até v1.0.0 | Resumir o ganho de padronização e velocidade obtido e listar as próximas evoluções planejadas (streaming em tempo real, extração de PDF/DOCX, OAuth Google Drive e CI automatizado no GitHub Actions). |

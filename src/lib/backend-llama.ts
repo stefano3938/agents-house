@@ -17,8 +17,8 @@ export interface BackendLlamaStatus {
 
 const GROQ_VERIFIED_OPEN_MODELS = [
   "openai/gpt-oss-120b",
-  "qwen/qwen3.8-27b",
   "openai/gpt-oss-20b",
+  "qwen/qwen3.8-27b",
 ];
 
 const DEPRECATED_GROQ_MODELS = new Set([

@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       model: model || "",
       apiKey: effectiveKey,
       customBaseUrl: effectiveBaseUrl,
-      attachedDocs: [],
+      attachedDocs: [], disableTools: true,
     });
 
     metric("agents_house.connection.tested", 1, { outcome: "success", provider });

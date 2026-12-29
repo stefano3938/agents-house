@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type {
   AgentProfile,
   CabinetFile,
@@ -18,6 +18,7 @@ import {
 interface TaskDelegationPanelProps {
   agents: AgentProfile[];
   selectedAgentId: string | null;
+  onSelectAgent?: (id: string) => void;
   cabinetFiles: CabinetFile[];
   tasks: TaskRun[];
   providers: ProviderConfig;
@@ -27,13 +28,13 @@ interface TaskDelegationPanelProps {
     title: string;
     prompt: string;
     fileIds: string[];
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   onDelegateChain: (params: {
     agentIds: string[];
     title: string;
     prompt: string;
     fileIds: string[];
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   onSaveOutputToCabinet: (task: TaskRun) => void;
   onNotify: (msg: string) => void;
 }
@@ -54,6 +55,7 @@ const SAMPLE_PROMPTS = [
 export function TaskDelegationPanel({
   agents,
   selectedAgentId,
+  onSelectAgent,
   cabinetFiles,
   tasks,
   providers,
@@ -79,8 +81,22 @@ export function TaskDelegationPanel({
     tasks[0]?.id ?? null
   );
 
+  useEffect(() => {
+    if (selectedAgentId && agents.some((a) => a.id === selectedAgentId)) {
+      setAgentId(selectedAgentId);
+    }
+  }, [selectedAgentId, agents]);
+
+  useEffect(() => {
+    setAttachedIds((prev) => prev.filter((id) => cabinetFiles.some((f) => f.id === id)));
+  }, [cabinetFiles]);
+
+  const MAX_PROMPT_CHARS = 12000;
   const effectiveAgentId =
     agents.some((a) => a.id === agentId) ? agentId : agents[0]?.id ?? "";
+  const attachedChars = cabinetFiles
+    .filter((f) => attachedIds.includes(f.id))
+    .reduce((acc, f) => acc + f.content.length, 0);
 
   function toggleAttach(fileId: string) {
     setAttachedIds((prev) =>
@@ -96,17 +112,23 @@ export function TaskDelegationPanel({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!prompt.trim()) {
+    const trimmedPrompt = prompt.trim();
+    if (!trimmedPrompt) {
       onNotify("Descreva a tarefa antes de delegar.");
       return;
     }
-    const cleanTitle = title.trim() || prompt.trim().slice(0, 56);
+    if (trimmedPrompt.length > MAX_PROMPT_CHARS) {
+      onNotify(`O briefing excede o limite de ${MAX_PROMPT_CHARS.toLocaleString("pt-BR")} caracteres. Reduza o texto antes de enviar.`);
+      return;
+    }
+    const cleanTitle = title.trim() || trimmedPrompt.slice(0, 56);
+    let succeeded = false;
     if (mode === "single") {
       if (!effectiveAgentId) return;
-      await onDelegateSingle({
+      succeeded = await onDelegateSingle({
         agentId: effectiveAgentId,
         title: cleanTitle,
-        prompt: prompt.trim(),
+        prompt: trimmedPrompt,
         fileIds: attachedIds,
       });
     } else {
@@ -115,15 +137,17 @@ export function TaskDelegationPanel({
         onNotify("Selecione pelo menos 2 agentes para uma cadeia colaborativa.");
         return;
       }
-      await onDelegateChain({
+      succeeded = await onDelegateChain({
         agentIds: validChain,
         title: cleanTitle,
-        prompt: prompt.trim(),
+        prompt: trimmedPrompt,
         fileIds: attachedIds,
       });
     }
-    setTitle("");
-    setPrompt("");
+    if (succeeded) {
+      setTitle("");
+      setPrompt("");
+    }
   }
 
   const activeTask =
@@ -137,7 +161,7 @@ export function TaskDelegationPanel({
           <div className="flex border" style={{ borderColor: "var(--line-strong)" }}>
             <button
               type="button"
-              onClick={() => setMode("single")}
+              aria-pressed={mode === "single"} onClick={() => setMode("single")}
               className="px-3 py-1.5 text-xs font-semibold border-r cursor-pointer flex items-center gap-1.5"
               style={{
                 borderColor: "var(--line-strong)",
@@ -149,7 +173,7 @@ export function TaskDelegationPanel({
             </button>
             <button
               type="button"
-              onClick={() => setMode("chain")}
+              aria-pressed={mode === "chain"} onClick={() => setMode("chain")}
               className="px-3 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
               style={{
                 background: mode === "chain" ? "var(--brand-red)" : "var(--white)",
@@ -179,7 +203,7 @@ export function TaskDelegationPanel({
             <select
               id="delegate-agent"
               value={effectiveAgentId}
-              onChange={(e) => setAgentId(e.target.value)}
+              onChange={(e) => { setAgentId(e.target.value); onSelectAgent?.(e.target.value); }}
               className="ah-input !min-h-[38px] text-sm"
             >
               {agents.map((a) => (
@@ -202,7 +226,7 @@ export function TaskDelegationPanel({
                   <button
                     key={a.id}
                     type="button"
-                    onClick={() => toggleChainAgent(a.id)}
+                    aria-pressed={active} onClick={() => toggleChainAgent(a.id)}
                     className="text-xs px-2.5 py-1.5 border font-semibold cursor-pointer"
                     style={{
                       background: active ? "var(--brand-red)" : "var(--white)",
@@ -258,11 +282,16 @@ export function TaskDelegationPanel({
           <textarea
             id="task-prompt"
             rows={4}
+            maxLength={MAX_PROMPT_CHARS}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Descreva o que o agente deve produzir..."
             className="ah-input text-sm"
           />
+          <div className="flex items-center justify-between mt-1 text-[11px] font-mono" style={{ color: prompt.length > MAX_PROMPT_CHARS ? "var(--brand-red)" : "var(--muted)" }}>
+            <span>Limite do briefing: {MAX_PROMPT_CHARS.toLocaleString("pt-BR")} caracteres</span>
+            <span className="tabular-nums">{prompt.length.toLocaleString("pt-BR")} / {MAX_PROMPT_CHARS.toLocaleString("pt-BR")}</span>
+          </div>
         </div>
 
         <div>
@@ -276,7 +305,7 @@ export function TaskDelegationPanel({
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => toggleAttach(f.id)}
+                  aria-pressed={checked} onClick={() => toggleAttach(f.id)}
                   className="text-xs px-2.5 py-1 border cursor-pointer flex items-center gap-1.5"
                   style={{
                     background: checked ? "var(--red-50)" : "var(--white)",
@@ -291,6 +320,10 @@ export function TaskDelegationPanel({
             })}
           </div>
         </div>
+
+        <p className="text-[11px] leading-snug px-2.5 py-2 border" style={{ background: "var(--surface-page)", borderColor: "var(--line)", color: "var(--muted)" }}>
+          Envio para <strong>{PROVIDER_CATALOG[providers.defaultProvider].name}</strong> (<code>{providers.models[providers.defaultProvider]}</code>) com {attachedIds.length} arquivo(s) ({attachedChars.toLocaleString("pt-BR")} chars). Evite enviar dados pessoais sensíveis e revise a resposta antes de uso operacional.
+        </p>
 
         <button
           type="submit"
@@ -363,6 +396,26 @@ export function TaskDelegationPanel({
                   </span>
                 </div>
 
+                {activeTask.toolsUsed && activeTask.toolsUsed.length > 0 && (
+                  <div
+                    className="px-2.5 py-1.5 border flex flex-wrap items-center gap-2 text-[11px] font-mono"
+                    style={{ background: "var(--white)", borderColor: "var(--line)" }}
+                  >
+                    <span className="font-semibold" style={{ color: "var(--brand-red)" }}>
+                      Pesquisa ao vivo:
+                    </span>
+                    {activeTask.toolsUsed.map((toolName) => (
+                      <span
+                        key={toolName}
+                        className="px-1.5 py-0.5 border"
+                        style={{ background: "var(--surface-page)", borderColor: "var(--line)" }}
+                      >
+                        {toolName}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 <pre
                   className="text-xs whitespace-pre-wrap font-sans p-3 border max-h-72 overflow-y-auto leading-relaxed"
                   style={{ background: "var(--white)", borderColor: "var(--line)" }}
@@ -381,7 +434,7 @@ export function TaskDelegationPanel({
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard?.writeText(activeTask.output);
+                      navigator.clipboard?.writeText(activeTask.output).catch(() => {});
                       onNotify("Entrega copiada para a área de transferência.");
                     }}
                     className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"

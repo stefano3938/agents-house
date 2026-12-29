@@ -7,6 +7,7 @@ import type {
   WardrobeCategory,
   WardrobeItem,
 } from "@/types/house";
+import { useDialogAccessibility } from "@/lib/use-dialog-accessibility";
 import {
   IconCabinet,
   IconClose,
@@ -45,7 +46,9 @@ export function CabinetWardrobeModal({
   onApplyWardrobeToAgent,
   onNotify,
 }: CabinetWardrobeModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  useDialogAccessibility(dialogRef, onClose);
   const [selectedFolder, setSelectedFolder] = useState<string>("Todas");
   const [search, setSearch] = useState("");
   const [editingFileId, setEditingFileId] = useState<string | null>(files[0]?.id ?? null);
@@ -114,28 +117,41 @@ export function CabinetWardrobeModal({
     onNotify(`"${file.name}" salvo no Armário.`);
   }
 
+  const MAX_DOC_CHARS = 24000;
+
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const uploaded = e.target.files;
     if (!uploaded || uploaded.length === 0) return;
     const added: CabinetFile[] = [];
+    const rejected: string[] = [];
+    let truncatedCount = 0;
+
     for (const f of Array.from(uploaded)) {
-      const now = new Date().toISOString();
-      let content = "";
-      if (
+      const isTextFile =
         f.type.startsWith("text/") ||
-        /\.(md|txt|json|csv|xml|yaml|yml|ts|js|py)$/i.test(f.name)
-      ) {
-        content = (await f.text()).slice(0, 50000);
-      } else {
-        content = `[Arquivo armazenado localmente no Armário Drive]\nNome: ${f.name}\nTipo: ${f.type || "desconhecido"}\nTamanho: ${Math.round(f.size / 1024)} KB.`;
+        f.type === "application/json" ||
+        /\.(md|markdown|txt|json|csv|tsv|xml|yaml|yml|ts|tsx|js|py|html|css|log)$/i.test(f.name);
+
+      if (!isTextFile) {
+        rejected.push(f.name);
+        continue;
       }
+
+      const now = new Date().toISOString();
+      const rawText = await f.text();
+      let content = rawText;
+      if (rawText.length > MAX_DOC_CHARS) {
+        content = rawText.slice(0, MAX_DOC_CHARS);
+        truncatedCount += 1;
+      }
+
       added.push({
         id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         name: f.name,
         folder: "Uploads",
         kind: "upload",
-        mimeType: f.type || "application/octet-stream",
-        sizeBytes: f.size,
+        mimeType: f.type || "text/plain",
+        sizeBytes: new Blob([content]).size,
         content,
         tags: ["upload"],
         pinnedForContext: true,
@@ -144,9 +160,23 @@ export function CabinetWardrobeModal({
         createdBy: userName,
       });
     }
-    onUpdateFiles([...added, ...files]);
-    if (added[0]) setEditingFileId(added[0].id);
-    onNotify(`${added.length} arquivo(s) guardado(s) no Armário.`);
+
+    if (added.length > 0) {
+      onUpdateFiles([...added, ...files]);
+      setEditingFileId(added[0].id);
+    }
+
+    if (rejected.length > 0) {
+      onNotify(
+        `Formato binário não suportado (${rejected.join(", ")}). Envie arquivos de texto (.md, .txt, .json, .csv) ou salve o link do Google Drive.`
+      );
+    } else if (truncatedCount > 0) {
+      onNotify(
+        `${added.length} arquivo(s) salvo(s). Conteúdo acima de 24.000 caracteres foi limitado ao teto de contexto.`
+      );
+    } else if (added.length > 0) {
+      onNotify(`${added.length} arquivo(s) de texto guardado(s) no Armário.`);
+    }
     e.target.value = "";
   }
 
@@ -200,9 +230,14 @@ export function CabinetWardrobeModal({
       role="dialog"
       aria-modal="true"
       aria-label="Armário Drive e Guarda-Roupa da Casa"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div
-        className="ah-card-roof w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="ah-card-roof w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden outline-none"
         style={{ background: "var(--white)" }}
       >
         <div
@@ -279,6 +314,7 @@ export function CabinetWardrobeModal({
                 <input
                   ref={fileInputRef}
                   type="file"
+                  accept=".md,.markdown,.txt,.json,.csv,.tsv,.xml,.yaml,.yml,.ts,.tsx,.js,.py,.html,.css,.log"
                   multiple
                   onChange={handleFileUpload}
                   className="hidden"

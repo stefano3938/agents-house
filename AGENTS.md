@@ -5,7 +5,7 @@ Guia oficial do repositório **Agents House** para qualquer agente de IA (Antigr
 - **Repositório:** https://github.com/stefano3938/agents-house
 - **Produção (Vercel):** https://agents-house.vercel.app
 - **Pasta local:** `C:\Users\Aluno\Documents\agents-house`
-- **Versão atual:** `0.3.0` (**pré-1.0** — só subir para `1.0.0` quando o usuário aprovar que está pronto para usuários finais)
+- **Versão atual:** `0.3.1` (**pré-1.0** — só subir para `1.0.0` quando o usuário aprovar que está pronto para usuários finais)
 
 ## Documentação viva do projeto (versionada no Git)
 

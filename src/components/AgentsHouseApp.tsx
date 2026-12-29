@@ -406,6 +406,8 @@ export function AgentsHouseApp() {
       output: data.output,
       tokensReported: data.tokensReported ?? null,
       latencyMs: data.latencyMs ?? null,
+      toolsUsed: Array.isArray(data.toolsUsed) ? data.toolsUsed : [],
+      sources: Array.isArray(data.sources) ? data.sources : [],
       createdAt: now,
       completedAt: now,
     };
@@ -441,9 +443,9 @@ export function AgentsHouseApp() {
     title: string;
     prompt: string;
     fileIds: string[];
-  }) {
+  }): Promise<boolean> {
     const agent = house.agents.find((a) => a.id === params.agentId);
-    if (!agent) return;
+    if (!agent) return false;
     setSelectedAgentId(agent.id);
     setIsRunningTask(true);
     try {
@@ -453,11 +455,12 @@ export function AgentsHouseApp() {
         prompt: params.prompt,
         fileIds: params.fileIds,
       });
-      notify(
-        run.status === "error"
-          ? `Erro em ${agent.name}: ${run.errorMessage}`
-          : `${agent.name} finalizou "${params.title}".`
-      );
+      if (run.status === "error") {
+        notify(`Erro em ${agent.name}: ${run.errorMessage}`);
+        return false;
+      }
+      notify(`${agent.name} finalizou "${params.title}".`);
+      return true;
     } finally {
       setIsRunningTask(false);
     }
@@ -468,10 +471,12 @@ export function AgentsHouseApp() {
     title: string;
     prompt: string;
     fileIds: string[];
-  }) {
+  }): Promise<boolean> {
     const groupId = `chain-${Date.now()}`;
     setIsRunningTask(true);
     let previousOutput = "";
+    let failed = false;
+    let completedSteps = 0;
     try {
       for (let i = 0; i < params.agentIds.length; i++) {
         const agent = house.agents.find((a) => a.id === params.agentIds[i]);
@@ -486,12 +491,18 @@ export function AgentsHouseApp() {
           previousAgentOutput: previousOutput || undefined,
         });
         if (run.status === "error") {
-          notify(`Cadeia interrompida em ${agent.name}: ${run.errorMessage}`);
+          failed = true;
+          notify(`Cadeia interrompida na etapa ${i + 1} (${agent.name}): ${run.errorMessage}`);
           break;
         }
+        completedSteps += 1;
         previousOutput = run.output;
       }
-      notify(`Cadeia multi-agente "${params.title}" finalizada.`);
+      if (!failed && completedSteps > 0) {
+        notify(`Cadeia multi-agente "${params.title}" concluída (${completedSteps} etapas).`);
+        return true;
+      }
+      return false;
     } finally {
       setIsRunningTask(false);
     }
@@ -750,6 +761,7 @@ export function AgentsHouseApp() {
                 <TaskDelegationPanel
                   agents={house.agents}
                   selectedAgentId={selectedAgentId}
+                  onSelectAgent={setSelectedAgentId}
                   cabinetFiles={cabinet}
                   tasks={house.tasks}
                   providers={house.providers}
