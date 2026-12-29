@@ -63,13 +63,13 @@ export type AgentStatus =
   | "error";
 
 export type AIProviderId =
+  | "backend-llama"
   | "simulation"
   | "openai"
   | "anthropic"
   | "google"
   | "openrouter"
-  | "openai-compatible"
-  | "opencode-local";
+  | "openai-compatible";
 
 export interface AgentStats {
   tasksRun: number;
@@ -140,7 +140,7 @@ export interface TaskRun {
   agentName: string;
   chainGroupId?: string;
   status: "running" | "completed" | "error";
-  mode: "real" | "simulation" | "opencode-local";
+  mode: "real" | "simulation";
   provider: AIProviderId;
   model: string;
   attachedFileIds: string[];
@@ -154,23 +154,33 @@ export interface TaskRun {
 
 export interface ProviderConfig {
   defaultProvider: AIProviderId;
+  /** Used only for guest mode or unsaved input before encrypting into Postgres */
   apiKeys: Partial<Record<AIProviderId, string>>;
+  /** Masked key hints saved encrypted in Neon Postgres (e.g. "sk-p••••4a9f") */
+  savedKeyHints?: Partial<Record<AIProviderId, string>>;
   models: Record<AIProviderId, string>;
   customBaseUrl: string;
-  opencodeServerUrl: string;
-  opencodeSessionId: string;
+}
+
+export interface McpConnectionInfo {
+  hasToken: boolean;
+  tokenHint: string | null;
+  revealedToken?: string;
 }
 
 export interface UserSession {
+  id?: string;
   name: string;
   email: string;
   organization: string;
   role: string;
   loggedInAt: string;
+  mode: "cloud" | "guest";
 }
 
 export interface HouseState {
   version: number;
+  houseId?: string;
   user: UserSession | null;
   houseName: string;
   pauseMotion: boolean;
@@ -180,4 +190,5 @@ export interface HouseState {
   agents: AgentProfile[];
   tasks: TaskRun[];
   providers: ProviderConfig;
+  mcp?: McpConnectionInfo;
 }

@@ -4,6 +4,8 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { AIProviderId } from "@/types/house";
+import { getBackendLlamaConfig, resolveBackendLlamaModel } from "@/lib/backend-llama";
+import { normalizeModelForProvider } from "@/lib/house-presets";
 
 export interface AttachedContextDoc {
   name: string;
@@ -22,15 +24,13 @@ export interface RunAgentInput {
   model: string;
   apiKey?: string;
   customBaseUrl?: string;
-  opencodeServerUrl?: string;
-  opencodeSessionId?: string;
   attachedDocs: AttachedContextDoc[];
   previousAgentOutput?: string;
 }
 
 export interface RunAgentOutput {
   output: string;
-  mode: "real" | "simulation" | "opencode-local";
+  mode: "real" | "simulation";
   provider: AIProviderId;
   model: string;
   tokensReported: number | null;
@@ -47,8 +47,8 @@ function buildContextBlock(
     const formattedDocs = docs
       .map((doc, idx) => {
         const truncated =
-          doc.content.length > 3500
-            ? `${doc.content.slice(0, 3500)}\n...[trecho resumido]`
+          doc.content.length > 4500
+            ? `${doc.content.slice(0, 4500)}\n...[trecho resumido]`
             : doc.content;
         const linkNote = doc.externalUrl ? `\nLink externo: ${doc.externalUrl}` : "";
         return `### Documento ${idx + 1}: ${doc.folder}/${doc.name}${linkNote}\n${truncated}`;
@@ -59,33 +59,81 @@ function buildContextBlock(
 
   if (previousAgentOutput) {
     sections.push(
-      `## Entrega do agente anterior na cadeia\n${previousAgentOutput.slice(0, 3500)}`
+      `## Entrega do agente anterior na cadeia\n${previousAgentOutput.slice(0, 4500)}`
     );
   }
 
   return sections.join("\n\n");
 }
 
-function resolveLanguageModel(input: RunAgentInput): LanguageModel {
+export function isAllowedHttpsEndpoint(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1" ||
+      host.startsWith("10.") ||
+      host.startsWith("192.168.") ||
+      host.startsWith("169.254.") ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal")
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveLanguageModel(input: RunAgentInput): {
+  model: LanguageModel;
+  resolvedModelId: string;
+} {
   const apiKey = input.apiKey?.trim() || "";
+  const resolvedModelId = normalizeModelForProvider(input.provider, input.model);
+
   switch (input.provider) {
+    case "backend-llama": {
+      const cfg = getBackendLlamaConfig();
+      if (!cfg) {
+        throw new Error(
+          "Llama no Backend ainda não foi ativado no servidor. Configure GROQ_API_KEY (gratuito sem cartão em console.groq.com), CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, HF_TOKEN ou OLLAMA_HOST nas variáveis de ambiente."
+        );
+      }
+      const modelId = resolveBackendLlamaModel(input.model, cfg);
+      const llamaClient = createOpenAICompatible({
+        name: "backend-llama",
+        baseURL: cfg.baseURL,
+        apiKey: cfg.apiKey,
+        headers: cfg.extraHeaders,
+      });
+      return {
+        model: llamaClient.chatModel(modelId),
+        resolvedModelId: modelId,
+      };
+    }
     case "openai": {
-      if (!apiKey) throw new Error("Informe uma chave da OpenAI para executar neste provedor.");
+      if (!apiKey) throw new Error("Salve ou informe uma chave da OpenAI para executar neste provedor.");
       const openai = createOpenAI({ apiKey });
-      return openai(input.model || "gpt-4.1-mini");
+      return { model: openai(resolvedModelId), resolvedModelId };
     }
     case "anthropic": {
-      if (!apiKey) throw new Error("Informe uma chave da Anthropic para executar neste provedor.");
+      if (!apiKey) throw new Error("Salve ou informe uma chave da Anthropic para executar neste provedor.");
       const anthropic = createAnthropic({ apiKey });
-      return anthropic(input.model || "claude-sonnet-4-5");
+      return { model: anthropic(resolvedModelId), resolvedModelId };
     }
     case "google": {
-      if (!apiKey) throw new Error("Informe uma chave do Google Gemini para executar neste provedor.");
+      if (!apiKey) throw new Error("Salve ou informe uma chave do Google Gemini para executar neste provedor.");
       const google = createGoogleGenerativeAI({ apiKey });
-      return google(input.model || "gemini-2.5-flash");
+      return { model: google(resolvedModelId), resolvedModelId };
     }
     case "openrouter": {
-      if (!apiKey) throw new Error("Informe uma chave do OpenRouter para executar neste provedor.");
+      if (!apiKey) throw new Error("Salve ou informe uma chave do OpenRouter para executar neste provedor.");
       const openrouter = createOpenAICompatible({
         name: "openrouter",
         baseURL: "https://openrouter.ai/api/v1",
@@ -95,116 +143,26 @@ function resolveLanguageModel(input: RunAgentInput): LanguageModel {
           "X-Title": "Agents House",
         },
       });
-      return openrouter.chatModel(input.model || "openai/gpt-4.1-mini");
+      return { model: openrouter.chatModel(resolvedModelId), resolvedModelId };
     }
     case "openai-compatible": {
-      const baseURL = input.customBaseUrl?.trim() || "http://127.0.0.1:11434/v1";
+      const baseURL = input.customBaseUrl?.trim() || "";
+      if (!baseURL || !isAllowedHttpsEndpoint(baseURL)) {
+        throw new Error("Informe uma URL HTTPS pública válida para o endpoint compatível OpenAI.");
+      }
+      if (!apiKey) {
+        throw new Error("Informe a chave Bearer do endpoint compatível OpenAI.");
+      }
       const compatible = createOpenAICompatible({
         name: "openai-compatible",
         baseURL,
-        apiKey: apiKey || "local-key",
+        apiKey,
       });
-      return compatible.chatModel(input.model || "llama3.2");
+      return { model: compatible.chatModel(resolvedModelId), resolvedModelId };
     }
     default:
       throw new Error(`Provedor não suportado para chamada LLM direta: ${input.provider}`);
   }
-}
-
-export function isAllowedLoopbackOrigin(rawUrl: string): boolean {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== "http:") return false;
-    const host = parsed.hostname;
-    return host === "127.0.0.1" || host === "localhost" || host === "[::1]";
-  } catch {
-    return false;
-  }
-}
-
-async function runViaOpenCodeLocal(
-  input: RunAgentInput,
-  startedAt: number
-): Promise<RunAgentOutput> {
-  const baseUrl = (input.opencodeServerUrl || "http://127.0.0.1:4096").replace(/\/+$/, "");
-  if (!isAllowedLoopbackOrigin(baseUrl)) {
-    throw new Error(
-      "Por segurança (como no Agent Office), a integração OpenCode Local aceita apenas endereços loopback (http://127.0.0.1:<porta> ou http://localhost:<porta>)."
-    );
-  }
-
-  const healthRes = await fetch(`${baseUrl}/global/health`, {
-    signal: AbortSignal.timeout(4500),
-  });
-  if (!healthRes.ok) {
-    throw new Error(
-      `Servidor OpenCode não respondeu em ${baseUrl}/global/health (HTTP ${healthRes.status}). Inicie localmente com: opencode serve --port 4096`
-    );
-  }
-
-  let sessionId = input.opencodeSessionId?.trim() || "";
-  if (!sessionId) {
-    const createRes = await fetch(`${baseUrl}/session`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: `Agents House — ${input.agentName}` }),
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!createRes.ok) {
-      throw new Error(
-        `Não foi possível criar sessão no OpenCode local (HTTP ${createRes.status}). Informe um Session ID pareado em Integrações.`
-      );
-    }
-    const created = (await createRes.json()) as { id?: string };
-    sessionId = created.id ?? "";
-  }
-
-  if (!sessionId) {
-    throw new Error("OpenCode não retornou um ID de sessão válido.");
-  }
-
-  const contextBlock = buildContextBlock(input.attachedDocs, input.previousAgentOutput);
-  const fullPrompt = [
-    `[Agents House — Agente: ${input.agentName} (${input.agentRoleLabel})]`,
-    input.systemPrompt,
-    contextBlock,
-    `## Tarefa delegada\n${input.prompt}`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-
-  const dispatchRes = await fetch(
-    `${baseUrl}/session/${encodeURIComponent(sessionId)}/prompt_async`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        parts: [{ type: "text", text: fullPrompt }],
-      }),
-      signal: AbortSignal.timeout(8000),
-    }
-  );
-
-  if (!dispatchRes.ok && dispatchRes.status !== 204) {
-    throw new Error(
-      `OpenCode recusou a entrega do prompt (HTTP ${dispatchRes.status}). Verifique a sessão ${sessionId}.`
-    );
-  }
-
-  return {
-    output: [
-      `### Entrega aceita pelo OpenCode Local`,
-      `- **Servidor:** \`${baseUrl}\``,
-      `- **Sessão pareada:** \`${sessionId}\``,
-      `- **Agente:** ${input.agentName} (${input.agentRoleLabel})`,
-      `- **Status:** Prompt entregue via \`POST /session/${sessionId}/prompt_async\`. Acompanhe a execução e eventuais confirmações diretamente no terminal/TUI do OpenCode (acompanhamento local ativo).`,
-    ].join("\n"),
-    mode: "opencode-local",
-    provider: "opencode-local",
-    model: "opencode-local-session",
-    tokensReported: null,
-    latencyMs: Math.round(performance.now() - startedAt),
-  };
 }
 
 function runSimulation(
@@ -222,7 +180,7 @@ function runSimulation(
             return `- **${d.folder}/${d.name}**: ${firstLine ? firstLine.slice(0, 120) : "Documento anexado como referência."}`;
           })
           .join("\n")
-      : "- Nenhum arquivo do Armário foi anexado nesta tarefa (você pode fixar arquivos no Armário para enriquecer o contexto).";
+      : "- Nenhum arquivo do Armário foi anexado nesta tarefa (fixe arquivos no Armário para enriquecer o contexto).";
 
   const skillsStr =
     input.skills.length > 0 ? input.skills.join(" · ") : "Análise organizacional";
@@ -231,7 +189,7 @@ function runSimulation(
     ? `\n### Continuidade da Cadeia Multi-Agente\nRecebi a entrega do agente anterior e incorporei os pontos principais ao plano abaixo.\n`
     : "";
 
-  const output = `> **Modo Demonstração (Simulação Local)** — Nenhuma chave de API externa foi consumida. Conecte OpenAI, Anthropic, Google Gemini, OpenRouter ou OpenCode Local na aba **Conexões** para respostas generativas em tempo real.
+  const output = `> **Modo Demonstração (Simulação)** — Nenhuma chave de API externa foi consumida. Ative **Llama no Backend** ou salve uma chave Gemini, OpenAI, Anthropic ou OpenRouter na aba **Conexões** para respostas de LLMs reais.
 
 ## Entrega de ${input.agentName} — ${input.agentRoleLabel}
 
@@ -244,10 +202,11 @@ ${docsList}
 
 ### 3. Proposta Estruturada de Ação
 1. **Diagnóstico imediato:** Estruturar a demanda em etapas verificáveis, eliminando retrabalho manual e centralizando o histórico no Armário da Agents House.
-2. **Execução assistida por IA:** Padronizar o template de entrada no Guarda-Roupa e reutilizar este agente para gerar rascunhos consistentes com os documentos internos.
+2. **Execução assistida por IA:** Padronizar o template de entrada no Guarda-Roupa e reutilizar este agente com suas instruções salvas no banco.
 3. **Revisão Final:** Conferir números, prazos e prioridades antes do envio.
 
-### 4. Próximo passo\n- Clique em **"Salvar no Armário"** para arquivar esta entrega no Drive da Casa.`;
+### 4. Próximo passo
+- Clique em **"Salvar no Armário"** para arquivar esta entrega no Drive da Casa.`;
 
   return {
     output,
@@ -266,18 +225,14 @@ export async function runHouseAgent(input: RunAgentInput): Promise<RunAgentOutpu
     return runSimulation(input, startedAt);
   }
 
-  if (input.provider === "opencode-local") {
-    return runViaOpenCodeLocal(input, startedAt);
-  }
-
-  const model = resolveLanguageModel(input);
+  const { model, resolvedModelId } = resolveLanguageModel(input);
   const contextBlock = buildContextBlock(input.attachedDocs, input.previousAgentOutput);
 
   const instructions = [
     `Você é ${input.agentName}, atuando como ${input.agentRoleLabel} dentro da plataforma Agents House.`,
     input.systemPrompt,
     input.skills.length > 0 ? `Suas especialidades: ${input.skills.join(", ")}.` : "",
-    "Responda de forma clara, objetiva e estruturada em Markdown em português brasileiro.",
+    "Responda de forma clara, objetiva e estruturada em Markdown em português brasileiro, sem usar emojis.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -290,7 +245,7 @@ export async function runHouseAgent(input: RunAgentInput): Promise<RunAgentOutpu
     model,
     instructions,
     prompt: fullPrompt,
-    maxOutputTokens: 1400,
+    maxOutputTokens: input.provider === "backend-llama" ? 1200 : 1600,
   });
 
   const usage = result.usage;
@@ -310,7 +265,7 @@ export async function runHouseAgent(input: RunAgentInput): Promise<RunAgentOutpu
     output: result.text || "(O modelo retornou uma resposta vazia.)",
     mode: "real",
     provider: input.provider,
-    model: input.model,
+    model: resolvedModelId,
     tokensReported,
     latencyMs: Math.round(performance.now() - startedAt),
   };

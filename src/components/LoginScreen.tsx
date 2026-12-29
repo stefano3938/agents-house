@@ -5,16 +5,17 @@ import { motion } from "motion/react";
 import type { AnimalAvatarId, UserSession } from "@/types/house";
 import { ANIMAL_CHARACTERS } from "@/lib/house-presets";
 import { drawPixelAnimalCharacter } from "@/lib/pixel-animals";
-import { BrandLogo, IconWizard } from "./HouseIcons";
+import { authClient } from "@/lib/auth-client";
+import { BrandLogo } from "./HouseIcons";
 
 interface LoginScreenProps {
-  onLogin: (session: UserSession, quickDemo: boolean) => void;
+  onCloudAuthSuccess: (isNewAccount: boolean) => Promise<void>;
+  onGuestDemo: (session: UserSession) => void;
   onGoHome: () => void;
 }
 
 const SHOWCASE_ANIMALS: AnimalAvatarId[] = ["orca", "raposa", "coruja", "polvo", "gato", "lobo"];
 
-/** Miniature live 16-bit pixel-art pedestal diorama for the right showcase panel */
 function PixelShowcasePedestal({ animalId }: { animalId: AnimalAvatarId }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -47,20 +48,17 @@ function PixelShowcasePedestal({ animalId }: { animalId: AnimalAvatarId }) {
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, W, H);
 
-      // Architectural isometric dark pedestal column (Vertex3D homage in obsidian & crimson)
       ctx.fillStyle = "#171314";
       ctx.fillRect(58, 134, 104, 66);
       ctx.fillStyle = "#241d1e";
       ctx.fillRect(58, 126, 104, 10);
       ctx.fillStyle = "#c4252d";
       ctx.fillRect(58, 134, 104, 3);
-      // Warm honey-oak studio tile platform on top of pedestal
       ctx.fillStyle = "#a87449";
       ctx.fillRect(62, 118, 96, 10);
       ctx.fillStyle = "#7a4e2c";
       ctx.fillRect(62, 126, 96, 2);
 
-      // Miniature Overworld pixel wooden desk + glowing laptop
       const dx = 72;
       const dy = 70;
       ctx.fillStyle = "#1a110c";
@@ -70,7 +68,6 @@ function PixelShowcasePedestal({ animalId }: { animalId: AnimalAvatarId }) {
       ctx.fillStyle = "#6e4223";
       ctx.fillRect(dx, dy + 24, 76, 10);
 
-      // Glowing pixel laptop with scrolling lines
       ctx.fillStyle = "#141518";
       ctx.fillRect(dx + 22, dy + 2, 32, 20);
       ctx.fillStyle = "#1d4b6e";
@@ -83,7 +80,6 @@ function PixelShowcasePedestal({ animalId }: { animalId: AnimalAvatarId }) {
       ctx.fillStyle = "#f5d76e";
       ctx.fillRect(dx + 28, dy + 15, 10 + pulse * 2, 2);
 
-      // Soft warm desk lamp glow
       ctx.fillStyle = "#2b5c3b";
       ctx.fillRect(dx + 6, dy + 8, 9, 7);
       ctx.fillStyle = "rgba(255, 220, 115, 0.24)";
@@ -91,7 +87,6 @@ function PixelShowcasePedestal({ animalId }: { animalId: AnimalAvatarId }) {
       ctx.arc(dx + 16, dy + 16, 18, 0, Math.PI * 2);
       ctx.fill();
 
-      // Animated pixel-art animal actively typing at the desk!
       drawPixelAnimalCharacter(ctx, {
         x: 110,
         y: 114,
@@ -121,16 +116,61 @@ function PixelShowcasePedestal({ animalId }: { animalId: AnimalAvatarId }) {
   );
 }
 
-export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
+export function LoginScreen({
+  onCloudAuthSuccess,
+  onGuestDemo,
+  onGoHome,
+}: LoginScreenProps) {
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [organization, setOrganization] = useState("");
-  const [role, setRole] = useState("Coordenador");
+  const [submitting, setSubmitting] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
   const [showcaseIdx, setShowcaseIdx] = useState(0);
 
-  const nameInputRef = useRef<HTMLInputElement | null>(null);
-  const isReady = name.trim().length > 0;
+  useEffect(() => {
+    fetch("/api/models", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { auth?: { googleEnabled?: boolean } }) => {
+        setGoogleEnabled(Boolean(d.auth?.googleEnabled));
+      })
+      .catch(() => setGoogleEnabled(false));
+  }, []);
+
+  async function handleGoogleLogin() {
+    setError("");
+    if (googleEnabled === false) {
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://agents-house.vercel.app";
+      setError(
+        `Login com Google pronto no backend: configure GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET nas variáveis de ambiente (Redirect URI: ${origin}/api/auth/callback/google).`
+      );
+      return;
+    }
+    setGoogleLoading(true);
+    try {
+      const res = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/",
+      });
+      if (res?.error) {
+        setError(res.error.message || "Não foi possível iniciar o login com Google.");
+        setGoogleLoading(false);
+      }
+    } catch {
+      setError("Erro de conexão ao autenticar com Google.");
+      setGoogleLoading(false);
+    }
+  }
+
+  const isReady =
+    authMode === "signin"
+      ? email.trim().length > 3 && password.length >= 6
+      : name.trim().length > 0 && email.trim().length > 3 && password.length >= 6;
+
   const activeAnimalId = SHOWCASE_ANIMALS[showcaseIdx % SHOWCASE_ANIMALS.length];
   const activeAnimalMeta = ANIMAL_CHARACTERS.find((a) => a.id === activeAnimalId);
 
@@ -141,51 +181,69 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
     return () => clearInterval(id);
   }, []);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setError("Informe seu nome para abrir sua casa de agentes.");
-      nameInputRef.current?.focus();
+    setError("");
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setError("Informe um e-mail válido.");
       return;
     }
-    setError("");
-    onLogin(
-      {
-        name: trimmedName,
-        email: email.trim() || `${trimmedName.toLowerCase().replace(/\s+/g, ".")}@local.house`,
-        organization: organization.trim() || "Minha Equipe",
-        role: role.trim() || "Coordenador",
-        loggedInAt: new Date().toISOString(),
-      },
-      false
-    );
+    if (password.length < 6) {
+      setError("A senha precisa ter pelo menos 6 caracteres.");
+      return;
+    }
+    if (authMode === "signup" && !name.trim()) {
+      setError("Informe seu nome para criar sua conta.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (authMode === "signup") {
+        const res = await authClient.signUp.email({
+          name: name.trim(),
+          email: cleanEmail,
+          password,
+          // Additional Better Auth fields defined in src/lib/auth.ts
+          ...({
+            organization: organization.trim() || "Minha Equipe",
+            role: "Coordenador",
+          } as Record<string, string>),
+        });
+        if (res.error) {
+          setError(res.error.message || "Não foi possível criar sua conta.");
+          return;
+        }
+        await onCloudAuthSuccess(true);
+      } else {
+        const res = await authClient.signIn.email({
+          email: cleanEmail,
+          password,
+        });
+        if (res.error) {
+          setError(res.error.message || "E-mail ou senha inválidos.");
+          return;
+        }
+        await onCloudAuthSuccess(false);
+      }
+    } catch {
+      setError("Erro de conexão ao autenticar. Tente novamente.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function handleQuickDemo() {
-    onLogin(
-      {
-        name: name.trim() || "Visitante",
-        email: email.trim() || "visitante@agents-house.local",
-        organization: organization.trim() || "Casa Modelo",
-        role: role.trim() || "Coordenador",
-        loggedInAt: new Date().toISOString(),
-      },
-      true
-    );
-  }
-
-  function handleQuickWizard() {
-    onLogin(
-      {
-        name: name.trim() || "Visitante",
-        email: email.trim() || "visitante@agents-house.local",
-        organization: organization.trim() || "Minha Casa",
-        role: role.trim() || "Coordenador",
-        loggedInAt: new Date().toISOString(),
-      },
-      false
-    );
+  function handleQuickGuest() {
+    onGuestDemo({
+      name: name.trim() || "Visitante",
+      email: email.trim() || "visitante@agents-house.web",
+      organization: organization.trim() || "Casa Modelo",
+      role: "Coordenador",
+      loggedInAt: new Date().toISOString(),
+      mode: "guest",
+    });
   }
 
   return (
@@ -194,13 +252,12 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
       className="min-h-screen lg:h-screen w-full grid grid-cols-1 lg:grid-cols-2 lg:overflow-hidden"
       style={{ background: "var(--white)", color: "var(--ink)" }}
     >
-      {/* ========================= LEFT PANEL: AUTH (Vertex3D structure in Agents House Red & White identity) ========================= */}
+      {/* LEFT PANEL: AUTH (Vertex3D structure in Agents House Red & White identity) */}
       <section
         aria-label="Entrar na Agents House"
         className="relative flex flex-col justify-between px-6 sm:px-10 py-6 border-b lg:border-b-0 lg:border-r"
         style={{ background: "var(--white)", borderColor: "var(--line)" }}
       >
-        {/* Top bar: Clickable transparent PNG logo left + sharp status chip right */}
         <header className="flex items-center justify-between gap-4 shrink-0">
           <button
             type="button"
@@ -220,12 +277,11 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
               color: "var(--muted)",
             }}
           >
-            Português · v0.2
+            Português · v0.3
           </span>
         </header>
 
-        {/* Centered compact form column (matching Vertex3D proportions & vertical rhythm) */}
-        <div className="flex-1 flex items-center justify-center py-6">
+        <div className="flex-1 flex items-center justify-center py-4">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -234,52 +290,78 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
           >
             <div>
               <h1 className="text-[28px] font-bold leading-tight tracking-[-0.03em]">
-                Bem-vindo!
+                {authMode === "signin" ? "Bem-vindo!" : "Criar conta"}
               </h1>
               <p className="text-[13px] mt-1" style={{ color: "var(--muted)" }}>
-                Entre na Agents House para montar sua equipe de agentes.
+                {authMode === "signin"
+                  ? "Entre para sincronizar sua casa, chaves de API e MCP na nuvem."
+                  : "Crie sua conta gratuita para salvar sua casa e agentes no banco."}
               </p>
             </div>
 
-            {/* Two stacked quick-access entry buttons (Vertex3D quick-action slot) */}
-            <div className="space-y-2.5 pt-1">
-              <motion.button
+            {/* Mode switch: Entrar | Criar conta */}
+            <div className="grid grid-cols-2 border" style={{ borderColor: "var(--line-strong)" }}>
+              <button
                 type="button"
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.99 }}
-                onClick={handleQuickDemo}
-                className="w-full min-h-[42px] px-4 border flex items-center justify-center gap-2.5 text-[13px] font-semibold cursor-pointer transition-colors hover:border-[#c4252d]"
+                onClick={() => {
+                  setAuthMode("signin");
+                  setError("");
+                }}
+                className="py-2 text-xs font-semibold border-r cursor-pointer"
                 style={{
-                  background: "var(--surface-page)",
                   borderColor: "var(--line-strong)",
-                  color: "var(--ink)",
+                  background: authMode === "signin" ? "var(--charcoal)" : "var(--white)",
+                  color: authMode === "signin" ? "var(--white)" : "var(--ink)",
                 }}
               >
-                <img src="/agents/orca.svg" alt="" className="w-5 h-5 object-contain" />
-                <span>Entrar direto com 3 agentes prontos</span>
-              </motion.button>
-
-              <motion.button
+                Entrar
+              </button>
+              <button
                 type="button"
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.99 }}
-                onClick={handleQuickWizard}
-                className="w-full min-h-[42px] px-4 border flex items-center justify-center gap-2.5 text-[13px] font-medium cursor-pointer transition-colors hover:border-[#c4252d]"
+                onClick={() => {
+                  setAuthMode("signup");
+                  setError("");
+                }}
+                className="py-2 text-xs font-semibold cursor-pointer"
                 style={{
-                  background: "var(--white)",
-                  borderColor: "var(--line-strong)",
-                  color: "var(--ink)",
+                  background: authMode === "signup" ? "var(--charcoal)" : "var(--white)",
+                  color: authMode === "signup" ? "var(--white)" : "var(--ink)",
                 }}
               >
-                <IconWizard size={16} />
-                <span>Montar equipe como visitante</span>
-              </motion.button>
+                Criar conta
+              </button>
             </div>
 
-            {/* Vertex3D-style OR divider */}
+            {/* Google OAuth (Better Auth -> Neon Postgres) */}
+            <motion.button
+              type="button"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.99 }}
+              disabled={googleLoading}
+              onClick={handleGoogleLogin}
+              className="w-full min-h-[40px] px-4 border flex items-center justify-center gap-2.5 text-[13px] font-semibold cursor-pointer transition-colors hover:border-[#c4252d]"
+              style={{
+                background: "var(--white)",
+                borderColor: "var(--line-strong)",
+                color: "var(--ink)",
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"/>
+                <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"/>
+              </svg>
+              <span>
+                {googleLoading
+                  ? "Conectando ao Google..."
+                  : "Continuar com Google"}
+              </span>
+            </motion.button>
+
             <div
               role="separator"
-              className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-widest py-0.5"
+              className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-widest"
               style={{ color: "var(--muted)" }}
             >
               <span className="flex-1 h-px" style={{ background: "var(--line)" }} />
@@ -287,75 +369,71 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
               <span className="flex-1 h-px" style={{ background: "var(--line)" }} />
             </div>
 
-            {/* Crisp profile form */}
-            <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-              <div>
-                <label htmlFor="login-name" className="block text-xs font-semibold mb-1">
-                  Seu nome <span aria-hidden="true" style={{ color: "var(--brand-red)" }}>*</span>
-                </label>
-                <input
-                  ref={nameInputRef}
-                  id="login-name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (error) setError("");
-                  }}
-                  placeholder="Ex.: Stefano Silva"
-                  className="ah-input !min-h-[40px] text-[13px]"
-                  autoComplete="name"
-                />
-              </div>
+            <form onSubmit={handleSubmit} className="space-y-2.5" noValidate>
+              {authMode === "signup" && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label htmlFor="login-name" className="block text-xs font-semibold mb-1">
+                      Seu nome <span aria-hidden="true" style={{ color: "var(--brand-red)" }}>*</span>
+                    </label>
+                    <input
+                      id="login-name"
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Ex.: Stefano"
+                      className="ah-input !min-h-[38px] text-[13px]"
+                      autoComplete="name"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="login-org" className="block text-xs font-semibold mb-1">
+                      Organização
+                    </label>
+                    <input
+                      id="login-org"
+                      type="text"
+                      value={organization}
+                      onChange={(e) => setOrganization(e.target.value)}
+                      placeholder="Ex.: Estúdio"
+                      className="ah-input !min-h-[38px] text-[13px]"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="login-email" className="text-xs font-semibold">
-                    E-mail
-                  </label>
-                  <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-                    Opcional
-                  </span>
-                </div>
+                <label htmlFor="login-email" className="block text-xs font-semibold mb-1">
+                  E-mail <span aria-hidden="true" style={{ color: "var(--brand-red)" }}>*</span>
+                </label>
                 <input
                   id="login-email"
                   type="email"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="voce@organizacao.com.br"
-                  className="ah-input !min-h-[40px] text-[13px]"
+                  className="ah-input !min-h-[38px] text-[13px]"
                   autoComplete="email"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label htmlFor="login-org" className="block text-xs font-semibold mb-1">
-                    Organização
-                  </label>
-                  <input
-                    id="login-org"
-                    type="text"
-                    value={organization}
-                    onChange={(e) => setOrganization(e.target.value)}
-                    placeholder="Ex.: Estúdio"
-                    className="ah-input !min-h-[38px] text-[13px]"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="login-role" className="block text-xs font-semibold mb-1">
-                    Seu papel
-                  </label>
-                  <input
-                    id="login-role"
-                    type="text"
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    placeholder="Coordenador"
-                    className="ah-input !min-h-[38px] text-[13px]"
-                  />
-                </div>
+              <div>
+                <label htmlFor="login-password" className="block text-xs font-semibold mb-1">
+                  Senha <span aria-hidden="true" style={{ color: "var(--brand-red)" }}>*</span>
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                  className="ah-input !min-h-[38px] text-[13px]"
+                  autoComplete={authMode === "signin" ? "current-password" : "new-password"}
+                />
               </div>
 
               {error && (
@@ -372,11 +450,11 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
                 </div>
               )}
 
-              {/* Vertex3D-style reactive button: activates in bold crimson once Name is entered */}
               <motion.button
                 type="submit"
+                disabled={submitting}
                 whileTap={isReady ? { scale: 0.99 } : undefined}
-                aria-disabled={!isReady}
+                aria-disabled={!isReady || submitting}
                 className="w-full min-h-[42px] px-4 border text-[13px] font-semibold transition-colors cursor-pointer"
                 style={{
                   background: isReady ? "var(--brand-red)" : "var(--surface-subtle)",
@@ -384,28 +462,49 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
                   color: isReady ? "var(--white)" : "var(--muted)",
                 }}
               >
-                Continuar para montar a casa
+                {submitting
+                  ? "Autenticando..."
+                  : authMode === "signin"
+                    ? "Entrar na minha casa"
+                    : "Criar conta e montar casa"}
               </motion.button>
             </form>
 
             <p className="text-center text-xs pt-1" style={{ color: "var(--muted)" }}>
-              Sem banco de dados na v1.{" "}
+              {authMode === "signin" ? "Ainda não tem conta? " : "Já tem conta? "}
               <button
                 type="button"
-                onClick={onGoHome}
+                onClick={() => {
+                  setAuthMode(authMode === "signin" ? "signup" : "signin");
+                  setError("");
+                }}
                 className="underline cursor-pointer font-semibold"
                 style={{ color: "var(--brand-red)" }}
               >
-                Voltar à página inicial
+                {authMode === "signin" ? "Criar conta" : "Fazer login"}
               </button>
             </p>
+
+            <button
+              type="button"
+              onClick={handleQuickGuest}
+              className="w-full min-h-[36px] px-3 border flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer transition-colors hover:border-[#c4252d]"
+              style={{
+                background: "var(--surface-page)",
+                borderColor: "var(--line)",
+                color: "var(--muted)",
+              }}
+            >
+              <img src="/agents/orca.svg" alt="" className="w-4 h-4 object-contain" />
+              <span>Testar sem conta (modo visitante · 3 agentes)</span>
+            </button>
           </motion.div>
         </div>
 
         <div className="h-2 shrink-0" aria-hidden="true" />
       </section>
 
-      {/* ========================= RIGHT PANEL: SHOWCASE (Vertex3D dramatic layout adapted to Crimson + Obsidian + Live Pixel Art) ========================= */}
+      {/* RIGHT PANEL: SHOWCASE (Obsidian + Crimson + Live Pixel Animal Pedestal) */}
       <section
         aria-label="Agents House em destaque"
         className="relative hidden lg:flex flex-col items-center justify-center overflow-hidden px-10"
@@ -415,7 +514,6 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
           color: "var(--white)",
         }}
       >
-        {/* Subtle crimson architectural floor glow (Vertex3D violet glow -> Agents House crimson!) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%]"
@@ -426,7 +524,6 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
         />
 
         <div className="relative z-10 w-full max-w-[500px] flex flex-col items-center">
-          {/* Vertex3D 2-line luminance-ramp display headline */}
           <motion.h2
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -446,9 +543,7 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
             </span>
           </motion.h2>
 
-          {/* Centerpiece Stage: Ghost "AH" wordmark + Elliptical crimson orbit + Live Pixel Animal Pedestal! */}
           <div className="relative w-full h-[320px] mt-8 flex items-center justify-center">
-            {/* Ghost architectural "AH" watermark echoing Vertex3D's ghost "3D" */}
             <div
               aria-hidden="true"
               className="pointer-events-none select-none absolute inset-0 flex items-center justify-center font-bold tracking-[-0.06em]"
@@ -461,7 +556,6 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
               AH
             </div>
 
-            {/* Back half of elliptical crimson orbit ring */}
             <svg
               viewBox="0 0 420 120"
               className="pointer-events-none absolute bottom-10 w-[390px] h-[110px]"
@@ -475,7 +569,6 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
               />
             </svg>
 
-            {/* Live animated pixel-art animal typing on pedestal (click to cycle animals!) */}
             <button
               type="button"
               onClick={() => setShowcaseIdx((i) => (i + 1) % SHOWCASE_ANIMALS.length)}
@@ -485,7 +578,6 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
               <PixelShowcasePedestal animalId={activeAnimalId} />
             </button>
 
-            {/* Front half of elliptical crimson orbit ring + glowing node */}
             <svg
               viewBox="0 0 420 120"
               className="pointer-events-none absolute bottom-10 z-20 w-[390px] h-[110px]"

@@ -50,7 +50,7 @@ export function HouseSetupWizard({
   onGoHome,
 }: HouseSetupWizardProps) {
   const [step, setStep] = useState<1 | 2>(1);
-  const [houseName, setHouseName] = useState(`Casa de ${user.organization}`);
+  const [houseName, setHouseName] = useState(() => user.organization.toLowerCase().startsWith("casa") ? user.organization : `Casa de ${user.organization}`);
 
   const [agents, setAgents] = useState<AgentProfile[]>(() => [
     createAgentFromTemplate(ROLE_TEMPLATES[0], 0, SIGNATURE_HOUSE_FURNITURE),
@@ -127,7 +127,6 @@ export function HouseSetupWizard({
           model: providers.models[p],
           apiKey: providers.apiKeys[p],
           customBaseUrl: providers.customBaseUrl,
-          opencodeServerUrl: providers.opencodeServerUrl,
         }),
       });
       const data = (await res.json()) as { ok: boolean; message?: string; error?: string };
@@ -409,8 +408,7 @@ export function HouseSetupWizard({
                 Conecte sua API de IA ou inicie em Modo Demonstração
               </h2>
               <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Suporte a OpenAI, Anthropic, Google Gemini, OpenRouter, endpoint compatível e
-                OpenCode Local.
+                Suporte 100% web a Llama no Backend (grátis p/ usuário), Google Gemini 4/Helium, OpenAI GPT-6, Anthropic Claude 5.6, OpenRouter e endpoints HTTPS compatíveis.
               </p>
             </div>
 
@@ -456,7 +454,7 @@ export function HouseSetupWizard({
                   {activeProviderMeta.needsApiKey && (
                     <div>
                       <label htmlFor="wizard-apikey" className="block text-sm font-semibold mb-1">
-                        Chave de API (armazenada somente no navegador)
+                        Chave de API (criptografada no banco para contas logadas)
                       </label>
                       <input
                         id="wizard-apikey"
@@ -491,31 +489,6 @@ export function HouseSetupWizard({
                         }
                         className="ah-input font-mono text-sm"
                       />
-                    </div>
-                  )}
-
-                  {providers.defaultProvider === "opencode-local" && (
-                    <div className="space-y-2.5">
-                      <div>
-                        <label htmlFor="wizard-opencode-url" className="block text-sm font-semibold mb-1">
-                          URL local do OpenCode (loopback)
-                        </label>
-                        <input
-                          id="wizard-opencode-url"
-                          type="url"
-                          value={providers.opencodeServerUrl}
-                          onChange={(e) =>
-                            setProviders((prev) => ({ ...prev, opencodeServerUrl: e.target.value }))
-                          }
-                          className="ah-input font-mono text-sm"
-                        />
-                      </div>
-                      <div
-                        className="p-3 border font-mono text-xs"
-                        style={{ background: "var(--surface-page)", borderColor: "var(--line)" }}
-                      >
-                        opencode serve --port 4096
-                      </div>
                     </div>
                   )}
 

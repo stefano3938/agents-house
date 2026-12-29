@@ -3,6 +3,7 @@ import {
   INITIAL_CABINET_FILES,
   INITIAL_WARDROBE_ITEMS,
   createInitialHouseState,
+  normalizeModelForProvider,
 } from "./house-presets";
 
 const HOUSE_STORAGE_KEY = "agents_house_state_v3";
@@ -88,7 +89,15 @@ export function loadHouseState(): HouseState {
         ...base.providers,
         ...(parsed.providers ?? {}),
         apiKeys: { ...(parsed.providers?.apiKeys ?? {}) },
-        models: { ...base.providers.models, ...(parsed.providers?.models ?? {}) },
+        models: {
+          "backend-llama": normalizeModelForProvider("backend-llama", parsed.providers?.models?.["backend-llama"]),
+          simulation: normalizeModelForProvider("simulation", parsed.providers?.models?.simulation),
+          google: normalizeModelForProvider("google", parsed.providers?.models?.google),
+          openai: normalizeModelForProvider("openai", parsed.providers?.models?.openai),
+          anthropic: normalizeModelForProvider("anthropic", parsed.providers?.models?.anthropic),
+          openrouter: normalizeModelForProvider("openrouter", parsed.providers?.models?.openrouter),
+          "openai-compatible": normalizeModelForProvider("openai-compatible", parsed.providers?.models?.["openai-compatible"]),
+        },
       },
     };
   } catch {

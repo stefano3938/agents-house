@@ -1,19 +1,28 @@
 import { NextResponse } from "next/server";
+import { hasDatabaseConfigured } from "@/db";
+import { isGoogleOAuthConfigured } from "@/lib/auth";
+import { getBackendLlamaStatus } from "@/lib/backend-llama";
 
 export async function GET() {
   return NextResponse.json({
     ok: true,
     app: "Agents House",
-    version: "0.2.0",
-    database: "none (v1 local browser storage + IndexedDB Drive)",
+    version: "0.3.0",
+    database: hasDatabaseConfigured() ? "neon-postgres" : "unconfigured",
+    auth: {
+      engine: "better-auth",
+      emailPassword: true,
+      googleOAuth: isGoogleOAuthConfigured(),
+    },
+    backendLlama: getBackendLlamaStatus(),
     providers: [
-      "simulation",
+      "backend-llama",
+      "google",
       "openai",
       "anthropic",
-      "google",
       "openrouter",
       "openai-compatible",
-      "opencode-local",
+      "simulation",
     ],
     mcpEndpoint: "/api/mcp",
     timestamp: new Date().toISOString(),

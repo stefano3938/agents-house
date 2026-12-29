@@ -1,22 +1,23 @@
 import { NextResponse } from "next/server";
 import { metric } from "@vercel/functions";
 import { z } from "zod";
-import { isAllowedLoopbackOrigin, runHouseAgent } from "@/lib/ai-runner";
+import { isAllowedHttpsEndpoint, runHouseAgent } from "@/lib/ai-runner";
+import { getAuthenticatedContext } from "@/lib/api-auth";
+import { getDecryptedProviderKey } from "@/lib/house-db";
+import type { AIProviderId } from "@/types/house";
 
 const TestConnectionSchema = z.object({
   provider: z.enum([
-    "simulation",
+    "backend-llama", "simulation",
     "openai",
     "anthropic",
     "google",
     "openrouter",
     "openai-compatible",
-    "opencode-local",
   ]),
   model: z.string().max(120).optional(),
   apiKey: z.string().max(400).optional(),
   customBaseUrl: z.string().max(300).optional(),
-  opencodeServerUrl: z.string().max(300).optional(),
 });
 
 export async function POST(request: Request) {
@@ -27,13 +28,10 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsed = TestConnectionSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { ok: false, error: "Parâmetros de conexão inválidos." },
-        { status: 400 }
-      );
+      return NextResponse.json({ ok: false, error: "Parâmetros de conexão inválidos." }, { status: 400 });
     }
 
-    const { provider, model, apiKey, customBaseUrl, opencodeServerUrl } = parsed.data;
+    const { provider, model, apiKey, customBaseUrl } = parsed.data;
     providerTag = provider;
 
     if (provider === "simulation") {
@@ -46,33 +44,19 @@ export async function POST(request: Request) {
       });
     }
 
-    if (provider === "opencode-local") {
-      const baseUrl = (opencodeServerUrl || "http://127.0.0.1:4096").replace(/\/+$/, "");
-      if (!isAllowedLoopbackOrigin(baseUrl)) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error: "Apenas origens locais (http://127.0.0.1:<porta> ou http://localhost:<porta>) são permitidas.",
-          },
-          { status: 400 }
-        );
-      }
+    const authCtx = await getAuthenticatedContext();
+    let effectiveKey = apiKey?.trim() || undefined;
+    const effectiveBaseUrl = customBaseUrl?.trim() || authCtx?.house.customBaseUrl;
 
-      const healthRes = await fetch(`${baseUrl}/global/health`, {
-        signal: AbortSignal.timeout(4000),
-      });
-      if (!healthRes.ok) {
-        throw new Error(`OpenCode respondeu HTTP ${healthRes.status}. Verifique se 'opencode serve --port 4096' está rodando.`);
-      }
-      const data = await healthRes.json().catch(() => ({}));
-      metric("agents_house.connection.tested", 1, { outcome: "success", provider });
-      return NextResponse.json({
-        ok: true,
-        provider,
-        message: `OpenCode Local conectado em ${baseUrl}.`,
-        runtimeInfo: data,
-        latencyMs: Math.round(performance.now() - startedAt),
-      });
+    if (!effectiveKey && authCtx && provider !== "backend-llama") {
+      effectiveKey = await getDecryptedProviderKey(authCtx.house.id, provider as AIProviderId);
+    }
+
+    if (provider === "openai-compatible" && (!effectiveBaseUrl || !isAllowedHttpsEndpoint(effectiveBaseUrl))) {
+      return NextResponse.json(
+        { ok: false, error: "Apenas endpoints HTTPS públicos válidos são aceitos na web." },
+        { status: 400 }
+      );
     }
 
     const result = await runHouseAgent({
@@ -83,8 +67,8 @@ export async function POST(request: Request) {
       prompt: "Responda apenas 'Conexão OK'.",
       provider,
       model: model || "",
-      apiKey,
-      customBaseUrl,
+      apiKey: effectiveKey,
+      customBaseUrl: effectiveBaseUrl,
       attachedDocs: [],
     });
 
@@ -98,12 +82,8 @@ export async function POST(request: Request) {
       latencyMs: result.latencyMs,
     });
   } catch (error) {
-    metric("agents_house.connection.tested", 1, {
-      outcome: "error",
-      provider: providerTag,
-    });
-    const message =
-      error instanceof Error ? error.message : "Falha ao validar conexão.";
+    metric("agents_house.connection.tested", 1, { outcome: "error", provider: providerTag });
+    const message = error instanceof Error ? error.message : "Falha ao validar conexão.";
     return NextResponse.json({ ok: false, error: message }, { status: 400 });
   }
 }

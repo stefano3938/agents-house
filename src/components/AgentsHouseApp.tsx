@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { MotionConfig } from "motion/react";
 import type {
+  AIProviderId,
   AgentProfile,
   CabinetFile,
   HouseState,
+  McpConnectionInfo,
+  ProviderConfig,
   TaskRun,
   UserSession,
   WardrobeItem,
@@ -26,6 +29,19 @@ import {
   saveHouseState,
   saveWardrobeItems,
 } from "@/lib/storage";
+import { authClient } from "@/lib/auth-client";
+import {
+  createCloudAgent,
+  deleteCloudAgent,
+  deleteCloudApiKey,
+  fetchCloudHouse,
+  patchCloudAgent,
+  patchCloudHouse,
+  saveCloudApiKey,
+  setupCloudHouse,
+  syncCabinetDiff,
+  syncWardrobeDiff,
+} from "@/lib/house-api-client";
 import { LandingScreen } from "./LandingScreen";
 import { LoginScreen } from "./LoginScreen";
 import { HouseSetupWizard } from "./HouseSetupWizard";
@@ -64,21 +80,68 @@ export function AgentsHouseApp() {
   const [isRunningTask, setIsRunningTask] = useState(false);
   const [toast, setToast] = useState<string>("");
 
+  const providerSyncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isCloudMode = house.user?.mode === "cloud";
+
+  // Initial hydration: check Better Auth cloud session first, fallback to guest localStorage
   useEffect(() => {
-    const saved = loadHouseState();
-    setHouse(saved);
-    if (saved.agents[0]) setSelectedAgentId(saved.agents[0].id);
-    Promise.all([loadCabinetFiles(), loadWardrobeItems()]).then(([files, items]) => {
+    let active = true;
+    (async () => {
+      const sessionRes = await authClient.getSession().catch(() => null);
+      const cloud = sessionRes?.data?.user ? await fetchCloudHouse() : null;
+      if (!active) return;
+      if (cloud) {
+        setHouse(cloud.house);
+        setCabinet(cloud.cabinet);
+        setWardrobe(cloud.wardrobe);
+        if (cloud.house.agents[0]) setSelectedAgentId(cloud.house.agents[0].id);
+        setScreen(cloud.house.setupComplete ? "house" : "wizard");
+        setHydrated(true);
+        return;
+      }
+
+      const saved = loadHouseState();
+      if (saved.user) saved.user = { ...saved.user, mode: "guest" };
+      setHouse(saved);
+      if (saved.agents[0]) setSelectedAgentId(saved.agents[0].id);
+      const [files, items] = await Promise.all([loadCabinetFiles(), loadWardrobeItems()]);
+      if (!active) return;
       setCabinet(files);
       setWardrobe(items);
       setHydrated(true);
-    });
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
+  // Persist guest sessions locally only (never write cloud sessions to localStorage)
   useEffect(() => {
-    if (!hydrated) return;
-    saveHouseState(house);
-  }, [house, hydrated]);
+    if (!hydrated || isCloudMode) return;
+    if (house.user?.mode === "guest") {
+      saveHouseState(house);
+    }
+  }, [house, hydrated, isCloudMode]);
+
+  // Background MCP sync polling in cloud mode so external MCP tool calls reflect live on canvas
+  useEffect(() => {
+    if (!isCloudMode || screen !== "house" || isRunningTask) return;
+    const interval = setInterval(async () => {
+      const fresh = await fetchCloudHouse();
+      if (!fresh) return;
+      setHouse((prev) => ({
+        ...fresh.house,
+        mcp: {
+          hasToken: fresh.house.mcp?.hasToken ?? prev.mcp?.hasToken ?? true,
+          tokenHint: fresh.house.mcp?.tokenHint ?? prev.mcp?.tokenHint ?? null,
+          revealedToken: prev.mcp?.revealedToken,
+        },
+      }));
+      setCabinet(fresh.cabinet);
+      setWardrobe(fresh.wardrobe);
+    }, 8000);
+    return () => clearInterval(interval);
+  }, [isCloudMode, screen, isRunningTask]);
 
   function notify(msg: string) {
     setToast(msg);
@@ -90,55 +153,143 @@ export function AgentsHouseApp() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  function handleLogin(session: UserSession, quickDemo: boolean) {
-    if (quickDemo) {
-      const demoAgents = [
-        createAgentFromTemplate(ROLE_TEMPLATES[0], 0, SIGNATURE_HOUSE_FURNITURE),
-        createAgentFromTemplate(ROLE_TEMPLATES[1], 1, SIGNATURE_HOUSE_FURNITURE),
-        createAgentFromTemplate(ROLE_TEMPLATES[2], 2, SIGNATURE_HOUSE_FURNITURE),
-      ];
-      setHouse((prev) => ({
-        ...prev,
-        user: session,
-        houseName: session.organization.toLowerCase().startsWith("casa") ? session.organization : `Casa de ${session.organization}`,
-        rooms: SIGNATURE_HOUSE_ROOMS.map((r) => ({ ...r })),
-        furniture: SIGNATURE_HOUSE_FURNITURE.map((f) => ({ ...f })),
-        agents: demoAgents,
-        setupComplete: true,
-      }));
-      setSelectedAgentId(demoAgents[0].id);
-      setScreen("house");
-      notify("Casa aberta com 3 agentes prontos.");
+  async function handleCloudAuthSuccess(isNewAccount: boolean) {
+    const bundle = await fetchCloudHouse();
+    if (!bundle) {
+      notify("Sessão criada, mas não foi possível carregar sua casa.");
       return;
     }
+    setHouse(bundle.house);
+    setCabinet(bundle.cabinet);
+    setWardrobe(bundle.wardrobe);
+    setSelectedAgentId(bundle.house.agents[0]?.id ?? null);
+    if (isNewAccount || !bundle.house.setupComplete) {
+      setScreen("wizard");
+      notify("Conta criada. Monte sua casa e sua equipe de agentes.");
+    } else {
+      setScreen("house");
+      notify(`${bundle.house.houseName} carregada da nuvem.`);
+    }
+  }
 
-    setHouse((prev) => ({ ...prev, user: session }));
-    setScreen("wizard");
+  async function handleGuestDemo(session: UserSession) {
+    const demoAgents = [
+      createAgentFromTemplate(ROLE_TEMPLATES[0], 0, SIGNATURE_HOUSE_FURNITURE),
+      createAgentFromTemplate(ROLE_TEMPLATES[1], 1, SIGNATURE_HOUSE_FURNITURE),
+      createAgentFromTemplate(ROLE_TEMPLATES[2], 2, SIGNATURE_HOUSE_FURNITURE),
+    ];
+    const [files, items] = await Promise.all([loadCabinetFiles(), loadWardrobeItems()]);
+    setCabinet(files);
+    setWardrobe(items);
+    setHouse((prev) => ({
+      ...prev,
+      user: { ...session, mode: "guest" },
+      houseName: session.organization.toLowerCase().startsWith("casa")
+        ? session.organization
+        : `Casa de ${session.organization}`,
+      rooms: SIGNATURE_HOUSE_ROOMS.map((r) => ({ ...r })),
+      furniture: SIGNATURE_HOUSE_FURNITURE.map((f) => ({ ...f })),
+      agents: demoAgents,
+      setupComplete: true,
+    }));
+    setSelectedAgentId(demoAgents[0].id);
+    setScreen("house");
+    notify("Casa aberta no modo visitante com 3 agentes prontos.");
   }
 
   function handleUpdateCabinet(next: CabinetFile[]) {
+    const prev = cabinet;
     setCabinet(next);
-    void saveCabinetFiles(next);
+    if (isCloudMode) {
+      void syncCabinetDiff(prev, next).then((reconciled) => setCabinet(reconciled));
+    } else {
+      void saveCabinetFiles(next);
+    }
   }
 
   function handleUpdateWardrobe(next: WardrobeItem[]) {
+    const prev = wardrobe;
     setWardrobe(next);
-    void saveWardrobeItems(next);
+    if (isCloudMode) {
+      void syncWardrobeDiff(prev, next).then((reconciled) => setWardrobe(reconciled));
+    } else {
+      void saveWardrobeItems(next);
+    }
   }
 
   function handleApplyWardrobe(agentId: string, item: WardrobeItem) {
+    let nextPrompt = "";
+    let nextSkills: string[] = [];
     setHouse((prev) => ({
       ...prev,
       agents: prev.agents.map((a) => {
         if (a.id !== agentId) return a;
-        return {
-          ...a,
-          systemPrompt: `${a.systemPrompt}\n\n[${item.name}]: ${item.content}`,
-          skills: Array.from(new Set([...a.skills, item.name])).slice(0, 8),
-        };
+        nextPrompt = `${a.systemPrompt}\n\n[${item.name}]: ${item.content}`;
+        nextSkills = Array.from(new Set([...a.skills, item.name])).slice(0, 8);
+        return { ...a, systemPrompt: nextPrompt, skills: nextSkills };
       }),
     }));
+    if (isCloudMode && nextPrompt) {
+      void patchCloudAgent(agentId, { systemPrompt: nextPrompt, skills: nextSkills });
+    }
     notify(`"${item.name}" aplicado ao agente.`);
+  }
+
+  function handleChangeProviders(next: ProviderConfig) {
+    setHouse((prev) => ({ ...prev, providers: next }));
+    if (isCloudMode) {
+      if (providerSyncTimer.current) clearTimeout(providerSyncTimer.current);
+      providerSyncTimer.current = setTimeout(() => {
+        void patchCloudHouse({
+          defaultProvider: next.defaultProvider,
+          models: next.models,
+          customBaseUrl: next.customBaseUrl,
+        });
+      }, 450);
+    }
+  }
+
+  async function handleSaveApiKey(
+    provider: AIProviderId,
+    apiKey: string
+  ): Promise<{ ok: boolean; msg: string }> {
+    const res = await saveCloudApiKey(provider, apiKey);
+    if (!res.ok) {
+      return { ok: false, msg: res.error || "Não foi possível salvar a chave." };
+    }
+    setHouse((prev) => ({
+      ...prev,
+      providers: {
+        ...prev.providers,
+        savedKeyHints: {
+          ...(prev.providers.savedKeyHints ?? {}),
+          [provider]: res.keyHint || "salva",
+        },
+      },
+    }));
+    notify(`Chave de ${provider} criptografada e salva no banco.`);
+    return { ok: true, msg: `Chave salva criptografada (${res.keyHint}).` };
+  }
+
+  async function handleDeleteApiKey(provider: AIProviderId) {
+    const ok = await deleteCloudApiKey(provider);
+    if (!ok) {
+      notify("Não foi possível remover a chave.");
+      return;
+    }
+    setHouse((prev) => {
+      const hints = { ...(prev.providers.savedKeyHints ?? {}) };
+      delete hints[provider];
+      return {
+        ...prev,
+        providers: { ...prev.providers, savedKeyHints: hints },
+      };
+    });
+    notify(`Chave de ${provider} removida do cofre.`);
+  }
+
+  function handleUpdateMcpInfo(next: McpConnectionInfo) {
+    setHouse((prev) => ({ ...prev, mcp: next }));
   }
 
   async function executeForAgent(params: {
@@ -188,6 +339,10 @@ export function AgentsHouseApp() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        agentId: agent.id,
+        title,
+        chainGroupId,
+        attachedFileIds: fileIds,
         agentName: agent.name,
         agentRoleLabel: agent.roleLabel,
         systemPrompt: agent.systemPrompt,
@@ -195,10 +350,8 @@ export function AgentsHouseApp() {
         prompt,
         provider,
         model,
-        apiKey: house.providers.apiKeys[provider],
+        apiKey: isCloudMode ? undefined : house.providers.apiKeys[provider],
         customBaseUrl: house.providers.customBaseUrl,
-        opencodeServerUrl: house.providers.opencodeServerUrl,
-        opencodeSessionId: house.providers.opencodeSessionId,
         attachedDocs: docs,
         previousAgentOutput,
       }),
@@ -232,16 +385,14 @@ export function AgentsHouseApp() {
         ...prev,
         tasks: [failedRun, ...prev.tasks].slice(0, 40),
         agents: prev.agents.map((a) =>
-          a.id === agent.id
-            ? { ...a, status: "error", currentAction: "Erro na execução" }
-            : a
+          a.id === agent.id ? { ...a, status: "error", currentAction: "Erro na execução" } : a
         ),
       }));
       return failedRun;
     }
 
     const completedRun: TaskRun = {
-      id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      id: data.taskId || `task-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       title,
       prompt,
       agentId: agent.id,
@@ -369,12 +520,15 @@ export function AgentsHouseApp() {
     notify(`Entrega salva em Entregas/${file.name}.`);
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    if (isCloudMode) {
+      await authClient.signOut().catch(() => {});
+    }
     clearHouseState();
     setHouse(createInitialHouseState());
     setSelectedAgentId(null);
     setScreen("home");
-    notify("Sessão local encerrada.");
+    notify("Sessão encerrada.");
   }
 
   if (!hydrated) {
@@ -392,14 +546,21 @@ export function AgentsHouseApp() {
       {screen === "home" && (
         <LandingScreen
           onGoHome={() => setScreen("home")}
-          onStart={() => setScreen("login")}
+          onStart={() => {
+            if (house.user) {
+              setScreen(house.setupComplete ? "house" : "wizard");
+            } else {
+              setScreen("login");
+            }
+          }}
         />
       )}
 
       {screen === "login" && (
         <LoginScreen
           onGoHome={() => setScreen("home")}
-          onLogin={handleLogin}
+          onCloudAuthSuccess={handleCloudAuthSuccess}
+          onGuestDemo={handleGuestDemo}
         />
       )}
 
@@ -407,8 +568,20 @@ export function AgentsHouseApp() {
         <HouseSetupWizard
           user={house.user}
           onGoHome={() => setScreen("home")}
-          onBackToLogin={() => setScreen("login")}
-          onComplete={(cfg) => {
+          onBackToLogin={() => setScreen(house.setupComplete ? "house" : "login")}
+          onComplete={async (cfg) => {
+            if (isCloudMode) {
+              const bundle = await setupCloudHouse(cfg);
+              if (bundle) {
+                setHouse(bundle.house);
+                setCabinet(bundle.cabinet);
+                setWardrobe(bundle.wardrobe);
+                if (bundle.house.agents[0]) setSelectedAgentId(bundle.house.agents[0].id);
+                setScreen("house");
+                notify(`${bundle.house.houseName} salva no banco.`);
+                return;
+              }
+            }
             setHouse((prev) => ({
               ...prev,
               houseName: cfg.houseName,
@@ -442,7 +615,6 @@ export function AgentsHouseApp() {
                 <span className="font-bold text-lg tracking-tight">Agents House</span>
               </button>
 
-              {/* Structured architectural status ledger */}
               <div
                 className="flex items-stretch border text-xs font-semibold tabular-nums bg-white"
                 style={{ borderColor: "var(--line-strong)" }}
@@ -457,12 +629,24 @@ export function AgentsHouseApp() {
                     {house.agents.filter((a) => a.status === "working" || a.status === "reading_cabinet").length}
                   </strong>
                 </div>
-                <div className="px-3 py-1.5 flex items-center gap-2">
+                <div
+                  className="px-3 py-1.5 border-r flex items-center gap-2"
+                  style={{ borderColor: "var(--line)" }}
+                >
                   <span className="w-2 h-2" style={{ background: "var(--status-idle)" }} />
                   <span>Descansando</span>
                   <strong>
                     {house.agents.filter((a) => a.status !== "working" && a.status !== "reading_cabinet").length}
                   </strong>
+                </div>
+                <div
+                  className="px-2.5 py-1.5 font-mono text-[11px] flex items-center"
+                  style={{
+                    background: isCloudMode ? "var(--red-50)" : "var(--surface-page)",
+                    color: isCloudMode ? "var(--brand-red)" : "var(--muted)",
+                  }}
+                >
+                  {isCloudMode ? "Nuvem" : "Visitante"}
                 </div>
               </div>
 
@@ -515,9 +699,11 @@ export function AgentsHouseApp() {
                 }}
                 onOpenCabinet={() => setStorageModal("cabinet")}
                 onOpenWardrobe={() => setStorageModal("wardrobe")}
-                onToggleMotion={() =>
-                  setHouse((prev) => ({ ...prev, pauseMotion: !prev.pauseMotion }))
-                }
+                onToggleMotion={() => {
+                  const nextPause = !house.pauseMotion;
+                  setHouse((prev) => ({ ...prev, pauseMotion: nextPause }));
+                  if (isCloudMode) void patchCloudHouse({ pauseMotion: nextPause });
+                }}
                 onNotify={notify}
               />
             </section>
@@ -581,20 +767,32 @@ export function AgentsHouseApp() {
                   selectedAgentId={selectedAgentId}
                   furniture={house.furniture}
                   onSelectAgent={setSelectedAgentId}
-                  onUpdateAgent={(id, patch) =>
+                  onUpdateAgent={(id, patch) => {
                     setHouse((prev) => ({
                       ...prev,
                       agents: prev.agents.map((a) => (a.id === id ? { ...a, ...patch } : a)),
-                    }))
-                  }
-                  onAddAgent={(agent) =>
-                    setHouse((prev) => ({ ...prev, agents: [...prev.agents, agent] }))
-                  }
+                    }));
+                    if (isCloudMode) void patchCloudAgent(id, patch);
+                  }}
+                  onAddAgent={(agent) => {
+                    setHouse((prev) => ({ ...prev, agents: [...prev.agents, agent] }));
+                    if (isCloudMode) {
+                      void createCloudAgent(agent).then((saved) => {
+                        if (!saved) return;
+                        setHouse((prev) => ({
+                          ...prev,
+                          agents: prev.agents.map((a) => (a.id === agent.id ? saved : a)),
+                        }));
+                        setSelectedAgentId((cur) => (cur === agent.id ? saved.id : cur));
+                      });
+                    }
+                  }}
                   onRemoveAgent={(id) => {
                     setHouse((prev) => ({
                       ...prev,
                       agents: prev.agents.filter((a) => a.id !== id),
                     }));
+                    if (isCloudMode) void deleteCloudAgent(id);
                     notify("Agente removido da casa.");
                   }}
                   onNotify={notify}
@@ -603,10 +801,13 @@ export function AgentsHouseApp() {
 
               {activeTab === "connections" && (
                 <IntegrationsPanel
+                  isCloudMode={isCloudMode}
                   providers={house.providers}
-                  onChangeProviders={(next) =>
-                    setHouse((prev) => ({ ...prev, providers: next }))
-                  }
+                  mcpInfo={house.mcp}
+                  onChangeProviders={handleChangeProviders}
+                  onSaveApiKey={handleSaveApiKey}
+                  onDeleteApiKey={handleDeleteApiKey}
+                  onUpdateMcpInfo={handleUpdateMcpInfo}
                   onNotify={notify}
                 />
               )}

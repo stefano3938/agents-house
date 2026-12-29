@@ -457,7 +457,7 @@ export function CabinetWardrobeModal({
                   </div>
 
                   <label htmlFor="cabinet-editor" className="text-xs font-semibold">
-                    Conteúdo indexado localmente em IndexedDB
+                    Conteúdo sincronizado no Drive da Casa
                   </label>
                   <textarea
                     id="cabinet-editor"

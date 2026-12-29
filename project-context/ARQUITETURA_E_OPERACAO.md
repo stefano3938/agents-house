@@ -1,46 +1,47 @@
 # Arquitetura, Mapa de Arquivos e Operação
 
-## 1. Stack Atual (`v0.2.0`)
+## 1. Stack Atual (`v0.3.0` · 100% Web)
 - **Runtime / Framework:** Node.js 22+, Next.js 16.5.3 (App Router + Turbopack), React 19, TypeScript 5.8
+- **Banco de Dados & ORM:** Neon Postgres (`@neondatabase/serverless`, provisionado na Vercel Marketplace em `iad1`) + `drizzle-orm` + `drizzle-kit`
+- **Autenticação & Segurança:** `better-auth` (e-mail + senha com Drizzle adapter + cookies HTTP-only) + cofre próprio `AES-256-GCM` (`src/lib/crypto.ts`) para chaves de API e tokens MCP
 - **Estilização e Animação:** Tailwind CSS v4 (`@theme inline`, `Space Grotesk`, `IBM Plex Sans`, `IBM Plex Mono`) + `motion@15.0.3` (`motion/react`)
 - **IA e Validação:** Vercel AI SDK 7 (`ai`, `@ai-sdk/openai`, `@ai-sdk/anthropic`, `@ai-sdk/google`, `@ai-sdk/openai-compatible`) + `zod@4`
 - **Observabilidade:** `@vercel/functions` (`metric()`)
-- **Persistência (pré-1.0, sem banco de dados):** `localStorage` (sessão, equipe, histórico de entregas, chaves BYOK) + `IndexedDB` (Armário Drive e Guarda-Roupa)
+- **Modo Visitante:** fallback opcional em `localStorage` + `IndexedDB` para acesso demonstrativo sem conta
 
-## 2. Mapa de Arquivos Principais
-- `public/brand-logo.png` — Logo PNG RGBA 512x512 com fundo transparente.
-- `public/agents/*.svg` — 8 marcas de animais estilo Orca (`orca`, `raposa`, `coruja`, `lobo`, `gato`, `corvo`, `urso`, `polvo`).
-- `src/app/layout.tsx` & `src/app/globals.css` — Fontes Google, tokens CSS em 3 camadas e estilos arquitetônicos.
-- `src/components/AgentsHouseApp.tsx` — Orquestrador principal (`home` -> `login` -> `wizard` -> `house`), `MotionConfig` e delegação individual/em cadeia.
-- `src/components/LandingScreen.tsx` — Homepage sem scroll inspirada no `halden-stories.html` com casa interativa ao vivo.
-- `src/components/LoginScreen.tsx` — Login split 50/50 inspirado no `vertex3d-login.html` com pedestal pixel art ao vivo.
-- `src/components/HouseSetupWizard.tsx` — Montagem da equipe (1 a 8 agentes), importação `agency-agents` / `.md` e configuração de API.
-- `src/components/HouseCanvas.tsx` — Wrapper React do Canvas 2D HiDPI (`imageSmoothingEnabled = false`).
-- `src/lib/house-renderer.ts` — Renderizador 16-bit da casa inspirada no Overworld.
-- `src/lib/pixel-animals.ts` — Motor próprio de sprites pixel art para os 8 animais em 5 poses animadas (`working`, `reading_cabinet`, `sleeping`, `waiting`, `walking`).
-- `src/components/AgentsManagerPanel.tsx` — Gestão de moradores, campo único de instrução (48.000 chars) e botões `agency-agents` / `.md`.
-- `src/components/AgencyImportModal.tsx` — Modal de busca/importação dos 284 perfis do `msitarzewski/agency-agents` e upload/colagem de `.md`.
-- `src/lib/agent-markdown.ts` — Parser de YAML frontmatter + Markdown para perfis de agentes.
-- `src/components/TaskDelegationPanel.tsx` — Delegação para 1 agente ou cadeia multi-agente com anexos do Armário.
-- `src/components/CabinetWardrobeModal.tsx` — Armário Drive local (pastas, notas Markdown, uploads, links Google Drive) e Guarda-Roupa de skills.
-- `src/components/IntegrationsPanel.tsx` — Provedores BYOK, OpenCode Local e snippets MCP (Antigravity, OpenCode, Codex).
-- `src/components/HouseIcons.tsx` — Biblioteca exclusiva de ícones geométricos SVG + `BrandLogo`.
+## 2. Schema Relacional no Neon Postgres (`src/db/schema.ts`)
+- **Better Auth:** `user` (com `organization`, `role`), `session`, `account`, `verification`
+- **Domínio Agents House:**
+  - `houses`: casa do usuário, provedor padrão, modelos JSON, `customBaseUrl`, hash/cifra/hint do Bearer Token MCP, `setupComplete`
+  - `house_agents`: até 8 agentes por casa, `systemPrompt` (48.000 chars), `animalId`, status/ação atual e estatísticas
+  - `provider_keys`: chaves de API criptografadas com `AES-256-GCM` + `keyHint` mascarado (único por `(house_id, provider)`)
+  - `cabinet_files`: arquivos Markdown/JSON/notas/uploads/links Google Drive do Armário Drive
+  - `wardrobe_items`: personas, templates e skills do Guarda-Roupa
+  - `task_runs`: histórico de delegações individuais, cadeias multi-agente e tarefas registradas via MCP
 
-## 3. Rotas de API Serverless
-- `GET /api/health` — Status da aplicação e versão atual (`0.2.0`).
-- `POST /api/agents/run` — Executa agente (simulação, LLMs reais via AI SDK 7 ou OpenCode Local), aceita até `48.000` caracteres em `systemPrompt`.
-- `POST /api/connections/test` — Valida credenciais ou conexão loopback do OpenCode.
-- `GET /api/agency-agents` — Lista catálogo ao vivo do `msitarzewski/agency-agents` (cache 1h + fallback) e baixa/parseia `.md` via `?path=...`.
-- `GET|POST /api/mcp` — Endpoint MCP JSON-RPC 2.0 (também há ponte stdio em `mcp-server/index.mjs`).
+## 3. Rotas de API Serverless (`100% Web`)
+- `GET /api/health` — Saúde da aplicação, versão (`0.3.0`), status do banco Neon e auth.
+- `GET|POST /api/auth/[...all]` — Endpoints Better Auth (`sign-up`, `sign-in`, `sign-out`, `get-session`, `ok`).
+- `GET|PATCH|POST /api/house` — Carrega, atualiza ou conclui setup inicial da casa (criptografa chaves recebidas).
+- `POST /api/agents` & `PATCH|DELETE /api/agents/[id]` — CRUD de agentes persistidos no Neon.
+- `GET|PUT|DELETE /api/keys` — Cofre de chaves de API (`PUT` criptografa em AES-256-GCM; `GET` retorna apenas hints mascarados).
+- `POST /api/cabinet` & `PATCH|DELETE /api/cabinet/[id]` — Persistência do Armário Drive no Neon.
+- `POST /api/wardrobe` & `DELETE /api/wardrobe/[id]` — Persistência do Guarda-Roupa no Neon.
+- `GET|POST /api/mcp/token` — Revela ou rotaciona o Bearer Token MCP (`ah_mcp_...`) da casa.
+- `GET|POST /api/mcp` — Servidor MCP Streamable HTTP (JSON-RPC 2.0) autenticado por Bearer Token ou sessão Better Auth, gravando direto no Neon Postgres.
+- `POST /api/agents/run` — Executa agente (descriptografando chave salva do Neon automaticamente no servidor) e grava entrega em `task_runs`.
+- `POST /api/connections/test` — Testa chave salva no cofre ou chave digitada; bloqueia HTTP/IPs locais em endpoints compatíveis (SSRF guard).
+- `GET /api/models` — Catálogo ao vivo de modelos atuais (Gemini 4/Helium, GPT-6, Claude 5.6, OpenRouter + `:free`), status do Google OAuth e status do Llama no Backend (`src/lib/backend-llama.ts`).
+- `GET /api/agency-agents` — Catálogo ao vivo de `msitarzewski/agency-agents` + parser `.md`.
 
 ## 4. Comandos e Notas do Ambiente Windows
 ```powershell
+npm run db:push     # Aplica schema Drizzle no Neon Postgres
 npm run dev         # Servidor local http://localhost:3000
 npm run typecheck   # tsc --noEmit
 npm run build       # Build Next.js 16
-npm test            # Testes E2E HTTP, agency-agents e MCP stdio
-npm run mcp         # Servidor MCP local (stdio)
-npx vercel deploy --prod --yes   # Deploy em produção (somente com aprovação)
+npm test            # E2E: Neon DB, Better Auth, cofre AES-256, MCP Web e agency-agents
+npx vercel deploy --prod --yes   # Deploy em produção
 ```
-- **Nota Windows (UTF-8 sem BOM):** ao gravar arquivos por scripts no PowerShell 5.1, usar sempre `UTF8Encoding($false)` ou Node `fs.writeFileSync(..., "utf8")` para evitar BOM em JSON/TS que quebra o Turbopack.
-- **Nota GitHub nesta máquina:** quando `git.exe` não estiver no PATH, usar o launcher oficial `gh.cmd` do plugin GitHub via API REST Git (`blobs`/`trees`/`commits`/`refs`).
+- **Nota Windows (UTF-8 sem BOM):** ao gravar arquivos por scripts no PowerShell 5.1, evitar BOM em JSON/TS.
+- **Nota GitHub nesta máquina:** quando `git.exe` não estiver no PATH, usar o launcher oficial `gh.cmd` via API REST Git (`blobs`/`trees`/`commits`/`refs`).

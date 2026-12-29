@@ -359,11 +359,7 @@ export function TaskDelegationPanel({
                       color: "var(--brand-red)",
                     }}
                   >
-                    {activeTask.mode === "simulation"
-                      ? "Simulação"
-                      : activeTask.mode === "opencode-local"
-                        ? "OpenCode Local"
-                        : "IA Real"}
+                    {activeTask.mode === "simulation" ? "Simulação" : "IA Real"}
                   </span>
                 </div>
 

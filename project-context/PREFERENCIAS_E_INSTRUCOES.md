@@ -23,7 +23,7 @@ Registro consolidado de todas as preferências visuais, de produto e de fluxo de
 ## 3. Tela de Login (`LoginScreen.tsx`)
 - **Base de layout:** modelo split 50/50 inspirado em `vertex3d-login.html`, adaptado à identidade vermelho, branco e grafite do Agents House.
 - **Sem elementos flutuantes desnecessários:** não adicionar botões flutuantes soltos (como o antigo botão `Entrar agora`) sobre a vitrine direita.
-- **Sem banco de dados na fase atual:** sessão local salva no navegador (`localStorage`) + opção rápida de entrar direto com 3 agentes prontos.
+- **Autenticação e Banco de Dados Real (Neon Postgres + Better Auth):** abas **Entrar** e **Criar conta** integradas ao banco Neon Postgres (sem perder o acesso rápido de modo visitante com 3 agentes prontos). Produto **100% Web** (sem `opencode-local`).
 
 ## 4. Casa 2D e Agentes
 - **Inspiração da casa:** `NosytLabs/agent-office` (base funcional) + `https://www.motionin.design/gallery/overworld` (estética 16-bit aconchegante com piso de tábuas, tapetes, janelas panorâmicas com nuvens e raios de sol, porta de entrada com jardim, quadro de cortiça, luminárias e tooltips RPG).
@@ -37,6 +37,7 @@ Registro consolidado de todas as preferências visuais, de produto e de fluxo de
 
 ## 6. Fluxo de Trabalho e Versionamento
 - **Idioma:** toda a interface, mensagens e documentação em português do Brasil.
-- **Versionamento semântico pré-1.0:** manter versões `0.x.y` (atual `0.2.0`) enquanto o produto estiver em evolução; reservar `1.0.0` apenas para quando o projeto estiver pronto para uso final por usuários.
+- **Versionamento semântico pré-1.0:** manter versões `0.x.y` (atual `0.3.0`) enquanto o produto estiver em evolução; reservar `1.0.0` apenas para quando o projeto estiver pronto para uso final por usuários.
 - **Deploy na Vercel:** validar sempre localmente primeiro (`npm run typecheck`, `npm run build`, `npm test` e inspeção visual em navegador) e publicar na Vercel somente quando solicitado/aprovado.
 - **Memória versionada:** manter instruções, skills, modelos e tarefas pendentes dentro do próprio repositório (sem esconder no `.gitignore`).
+

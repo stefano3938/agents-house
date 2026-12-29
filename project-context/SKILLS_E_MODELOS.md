@@ -29,7 +29,7 @@ Todas as 12 skills abaixo estão instaladas e versionadas dentro da pasta `.agen
 
 | Referência | Onde foi aplicada | O que foi aproveitado |
 | --- | --- | --- |
-| **NosytLabs/agent-office** (`https://github.com/NosytLabs/agent-office`, MIT) | Arquitetura da casa, estados de agentes e integração OpenCode | Conceito de estúdio 2D onde agentes reagem a tarefas, integração segura loopback `opencode serve` e dinâmica de atividade visual. |
+| **NosytLabs/agent-office** (`https://github.com/NosytLabs/agent-office`, MIT) | Arquitetura da casa e estados de agentes | Conceito de estúdio 2D onde agentes reagem a tarefas e dinâmica de atividade visual (adaptado para arquitetura 100% web). |
 | **`halden-stories.html`** | `LandingScreen.tsx` | Homepage sem scroll vertical, 3 zonas espaciais, título display com 1 palavra destacada, fonte monospace, pontos pulsantes no mapa e régua vertical com agulha vermelha. |
 | **`vertex3d-login.html`** | `LoginScreen.tsx` | Split screen 50/50 com formulário enxuto à esquerda e vitrine escura dramática à direita com título em degradê, marca d'água `AH`, órbita elíptica e pedestal central. |
 | **Overworld** (`https://www.motionin.design/gallery/overworld`) | `house-renderer.ts` e `pixel-animals.ts` | Estética 16-bit RPG aconchegante: tábuas de madeira, janelas panorâmicas com nuvens e raios de sol, tapete persa e tapete circular, fachada de pedra com porta e arbustos floridos, luminária/vela e tooltips RPG. |
@@ -38,19 +38,19 @@ Todas as 12 skills abaixo estão instaladas e versionadas dentro da pasta `.agen
 
 ---
 
-## 3. Modelos e Provedores de IA Configurados
+## 3. Modelos e Provedores de IA Configurados (Catálogo Atual + `/api/models` ao vivo)
 
-Configurados em `src/lib/house-presets.ts` e executados via Vercel AI SDK 7 em `src/lib/ai-runner.ts`:
+Configurados em `src/lib/house-presets.ts`, atualizáveis ao vivo em `GET /api/models` e executados via Vercel AI SDK 7 em `src/lib/ai-runner.ts`:
 
 | Provedor | Modelo padrão | Modelos sugeridos | Observação |
 | --- | --- | --- | --- |
-| **Modo Demonstração (`simulation`)** | `agents-house-simulator-v1` | `agents-house-simulator-v1` | Funciona sem chave externa lendo arquivos reais do Armário. |
-| **OpenAI (`openai`)** | `gpt-4.1-mini` | `gpt-4.1-mini`, `gpt-4.1`, `gpt-4o-mini`, `o4-mini` | BYOK salvo apenas no `localStorage`. |
-| **Anthropic (`anthropic`)** | `claude-sonnet-4-5` | `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-5` | BYOK salvo apenas no `localStorage`. |
-| **Google Gemini (`google`)** | `gemini-2.5-flash` | `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.0-flash` | BYOK salvo apenas no `localStorage`. |
-| **OpenRouter (`openrouter`)** | `openai/gpt-4.1-mini` | `openai/gpt-4.1-mini`, `anthropic/claude-sonnet-4.5`, `google/gemini-2.5-flash`, `meta-llama/llama-3.3-70b-instruct` | Acesso multi-provedor com 1 chave. |
-| **Compatível OpenAI (`openai-compatible`)** | `llama3.2` | `llama3.2`, `qwen2.5-coder`, `deepseek-r1` | Ollama, LM Studio, Azure ou endpoint próprio. |
-| **OpenCode Local (`opencode-local`)** | `opencode-active-session` | `opencode-active-session` | Conecta em `http://127.0.0.1:4096` (restrito a loopback). |
+| **IA Aberta no Backend (`backend-llama`)** | `openai/gpt-oss-120b` | `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b` | Executa modelos open-weights reais pelo servidor via `GROQ_API_KEY` (ativo na Vercel, <1s de latência, rate limit 25 req/h) sem exigir chave do usuário. |
+| **Google Gemini (`google`)** | `gemini-helium` | `gemini-helium`, `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite` | Modelos ativos (removidos `gemini-2.0-flash` e `gemini-2.5-flash` descontinuados). Chave criptografada AES-256-GCM no Neon. |
+| **OpenAI (`openai`)** | `gpt-6.2-sol` | `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-6.1-terra`, `gpt-6-luna`, `gpt-5.6-sol` | Geração atual GPT-6 / GPT-5.6. Chave criptografada AES-256-GCM no Neon. |
+| **Anthropic (`anthropic`)** | `claude-sonnet-5-6` | `claude-sonnet-5-6`, `claude-opus-5-6`, `claude-haiku-5-5`, `claude-fable-5-2` | Geração atual Claude 5.6 / 5.5. Chave criptografada AES-256-GCM no Neon. |
+| **OpenRouter (`openrouter`)** | `google/gemini-helium` | `google/gemini-helium`, `openai/gpt-6.2-sol`, `anthropic/claude-sonnet-5.6`, `meta-llama/llama-4-maverick`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free` | Modelos atuais + opção `:free` atualizada ao vivo via `openrouter.ai/api/v1/models`. |
+| **Compatível OpenAI (`openai-compatible`)** | `llama-3.3-70b-versatile` | `llama-3.3-70b-versatile`, `meta-llama/llama-4-scout-17b-16e-instruct`, `openai/gpt-oss-120b` | Endpoint HTTPS público (Groq, Cerebras, Together, Azure, Fireworks; bloqueia HTTP/localhost). |
+| **Modo Demonstração (`simulation`)** | `agents-house-simulator-v1` | `agents-house-simulator-v1` | Funciona offline sem chave externa lendo arquivos reais do Armário. |
 
-### Geração de Imagens Google (Opcional)
-- O script `scripts/generate-google-avatars.mjs` está pronto para usar `google/gemini-3.1-flash-image` via Vercel AI Gateway caso a conta Vercel possua créditos/cartão cadastrados (em testes anteriores retornou HTTP 403 por exigir cartão no AI Gateway).
+### Login com Google (OAuth via Better Auth)
+- Suportado nativamente em `src/lib/auth.ts` (`socialProviders.google`) integrado ao banco Neon Postgres (`user`, `account`, `session`). Basta configurar `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (Redirect URI: `/api/auth/callback/google`).

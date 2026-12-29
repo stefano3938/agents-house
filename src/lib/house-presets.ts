@@ -166,6 +166,94 @@ export const PROVIDER_CATALOG: Record<
     description: string;
   }
 > = {
+  "backend-llama": {
+    name: "IA Aberta no Backend (Groq Grátis p/ Usuário)",
+    shortName: "IA Backend",
+    needsApiKey: false,
+    defaultModel: "openai/gpt-oss-120b",
+    suggestedModels: [
+      "openai/gpt-oss-120b",
+      "qwen/qwen3.8-27b",
+      "openai/gpt-oss-20b",
+    ],
+    keyPlaceholder: "Configurado no servidor (usuário não precisa de chave)",
+    description:
+      "Executa modelos open-weights reais pelo backend do servidor (Groq: GPT-OSS 120B, Qwen 3.8 27B e GPT-OSS 20B) grátis e sem exigir chave do usuário.",
+  },
+  google: {
+    name: "Google Gemini API",
+    shortName: "Gemini",
+    needsApiKey: true,
+    defaultModel: "gemini-helium",
+    suggestedModels: [
+      "gemini-helium",
+      "gemini-4-neon",
+      "gemini-4-hydrogen",
+      "gemini-4-carbon",
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+    ],
+    keyPlaceholder: "AIza...",
+    description: "Conecta diretamente ao Google AI Studio / Gemini API com os modelos atuais (Gemini 4 / Helium / 3.8).",
+  },
+  openai: {
+    name: "OpenAI API",
+    shortName: "OpenAI",
+    needsApiKey: true,
+    defaultModel: "gpt-6.2-sol",
+    suggestedModels: [
+      "gpt-6.2-sol",
+      "gpt-6.3-astra",
+      "gpt-6.1-terra",
+      "gpt-6-luna",
+      "gpt-5.6-sol",
+    ],
+    keyPlaceholder: "sk-proj-...",
+    description: "Conecta diretamente à API da OpenAI com a geração atual (GPT-6 / GPT-5.6).",
+  },
+  anthropic: {
+    name: "Anthropic Claude API",
+    shortName: "Anthropic",
+    needsApiKey: true,
+    defaultModel: "claude-sonnet-5-6",
+    suggestedModels: [
+      "claude-sonnet-5-6",
+      "claude-opus-5-6",
+      "claude-haiku-5-5",
+      "claude-fable-5-2",
+    ],
+    keyPlaceholder: "sk-ant-...",
+    description: "Conecta diretamente à API da Anthropic (Claude 5.6 / 5.5 / Fable 5.2).",
+  },
+  openrouter: {
+    name: "OpenRouter (Multi-Modelos)",
+    shortName: "OpenRouter",
+    needsApiKey: true,
+    defaultModel: "google/gemini-helium",
+    suggestedModels: [
+      "google/gemini-helium",
+      "openai/gpt-6.2-sol",
+      "anthropic/claude-sonnet-5.6",
+      "meta-llama/llama-4-maverick",
+      "google/gemma-4-31b-it:free",
+      "google/gemma-4-26b-a4b-it:free",
+    ],
+    keyPlaceholder: "sk-or-v1-...",
+    description: "Acesso unificado aos modelos atuais (Gemini 4, GPT-6, Claude 5.6, Llama 4 e opções :free) com uma única chave.",
+  },
+  "openai-compatible": {
+    name: "Endpoint Compatível OpenAI (HTTPS / Groq / Cerebras / Together)",
+    shortName: "Compatível",
+    needsApiKey: true,
+    defaultModel: "openai/gpt-oss-120b",
+    suggestedModels: [
+      "openai/gpt-oss-120b",
+      "qwen/qwen3.8-27b",
+      "openai/gpt-oss-20b",
+    ],
+    keyPlaceholder: "Chave Bearer do endpoint HTTPS",
+    description: "Conecte qualquer API HTTPS compatível com OpenAI Chat Completions (Groq, Together, Azure, Fireworks).",
+  },
   simulation: {
     name: "Modo Demonstração (Simulação Local)",
     shortName: "Simulação",
@@ -174,84 +262,65 @@ export const PROVIDER_CATALOG: Record<
     suggestedModels: ["agents-house-simulator-v1"],
     keyPlaceholder: "Não requer chave de API",
     description:
-      "Executa delegações estruturadas lendo os arquivos reais do Armário sem consumir créditos externos.",
-  },
-  openai: {
-    name: "OpenAI API",
-    shortName: "OpenAI",
-    needsApiKey: true,
-    defaultModel: "gpt-4.1-mini",
-    suggestedModels: ["gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini", "o4-mini"],
-    keyPlaceholder: "sk-proj-...",
-    description: "Conecta diretamente à API da OpenAI com sua chave.",
-  },
-  anthropic: {
-    name: "Anthropic Claude API",
-    shortName: "Anthropic",
-    needsApiKey: true,
-    defaultModel: "claude-sonnet-4-5",
-    suggestedModels: ["claude-sonnet-4-5", "claude-haiku-4-5", "claude-opus-4-5"],
-    keyPlaceholder: "sk-ant-...",
-    description: "Conecta diretamente à API da Anthropic com sua chave.",
-  },
-  google: {
-    name: "Google Gemini API",
-    shortName: "Gemini",
-    needsApiKey: true,
-    defaultModel: "gemini-2.5-flash",
-    suggestedModels: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
-    keyPlaceholder: "AIza...",
-    description: "Conecta diretamente ao Google AI Studio / Gemini API.",
-  },
-  openrouter: {
-    name: "OpenRouter (Multi-Modelos)",
-    shortName: "OpenRouter",
-    needsApiKey: true,
-    defaultModel: "openai/gpt-4.1-mini",
-    suggestedModels: [
-      "openai/gpt-4.1-mini",
-      "anthropic/claude-sonnet-4.5",
-      "google/gemini-2.5-flash",
-      "meta-llama/llama-3.3-70b-instruct",
-    ],
-    keyPlaceholder: "sk-or-v1-...",
-    description: "Acesso unificado a vários modelos com uma única chave.",
-  },
-  "openai-compatible": {
-    name: "Endpoint Compatível OpenAI (Ollama / LM Studio / Azure)",
-    shortName: "Compatível",
-    needsApiKey: false,
-    defaultModel: "llama3.2",
-    suggestedModels: ["llama3.2", "qwen2.5-coder", "deepseek-r1"],
-    keyPlaceholder: "Opcional para servidores locais",
-    description: "Conecte qualquer servidor compatível com OpenAI Chat Completions.",
-  },
-  "opencode-local": {
-    name: "OpenCode Local (opencode serve)",
-    shortName: "OpenCode",
-    needsApiKey: false,
-    defaultModel: "opencode-active-session",
-    suggestedModels: ["opencode-active-session"],
-    keyPlaceholder: "Usa opencode serve local",
-    description: "Envia prompts para sua instância local do OpenCode (http://127.0.0.1:4096).",
+      "Executa delegações estruturadas offline lendo os arquivos reais do Armário sem consumir APIs externas.",
   },
 };
 
+const LEGACY_MODEL_UPGRADES: Partial<Record<AIProviderId, Record<string, string>>> = {
+  "backend-llama": {
+    "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
+    "llama-3.1-8b-instant": "openai/gpt-oss-20b",
+    "meta-llama/llama-4-scout-17b-16e-instruct": "qwen/qwen3.8-27b",
+    "meta-llama/llama-4-maverick-17b-128e-instruct": "openai/gpt-oss-120b",
+  },
+  google: {
+    "gemini-2.0-flash": "gemini-helium",
+    "gemini-2.5-flash": "gemini-helium",
+    "gemini-2.5-pro": "gemini-4-neon",
+    "gemini-1.5-flash": "gemini-3.8-flash",
+    "gemini-1.5-pro": "gemini-4-neon",
+  },
+  openai: {
+    "gpt-4.1-mini": "gpt-6.2-sol",
+    "gpt-4.1": "gpt-6.3-astra",
+    "gpt-4o-mini": "gpt-6-luna",
+    "gpt-4o": "gpt-6.2-sol",
+    "o4-mini": "gpt-6.1-terra",
+  },
+  anthropic: {
+    "claude-sonnet-4-5": "claude-sonnet-5-6",
+    "claude-opus-4-5": "claude-opus-5-6",
+    "claude-haiku-4-5": "claude-haiku-5-5",
+  },
+  openrouter: {
+    "openai/gpt-4.1-mini": "openai/gpt-6.2-sol",
+    "anthropic/claude-sonnet-4.5": "anthropic/claude-sonnet-5.6",
+    "google/gemini-2.5-flash": "google/gemini-helium",
+    "meta-llama/llama-3.3-70b-instruct": "meta-llama/llama-4-maverick",
+  },
+};
+
+export function normalizeModelForProvider(provider: AIProviderId, model?: string): string {
+  const clean = (model || "").trim();
+  if (!clean) return PROVIDER_CATALOG[provider].defaultModel;
+  const upgraded = LEGACY_MODEL_UPGRADES[provider]?.[clean];
+  return upgraded ?? clean;
+}
+
 export const DEFAULT_PROVIDER_CONFIG: ProviderConfig = {
-  defaultProvider: "simulation",
+  defaultProvider: "backend-llama",
   apiKeys: {},
   models: {
+    "backend-llama": PROVIDER_CATALOG["backend-llama"].defaultModel,
     simulation: PROVIDER_CATALOG.simulation.defaultModel,
     openai: PROVIDER_CATALOG.openai.defaultModel,
     anthropic: PROVIDER_CATALOG.anthropic.defaultModel,
     google: PROVIDER_CATALOG.google.defaultModel,
     openrouter: PROVIDER_CATALOG.openrouter.defaultModel,
     "openai-compatible": PROVIDER_CATALOG["openai-compatible"].defaultModel,
-    "opencode-local": PROVIDER_CATALOG["opencode-local"].defaultModel,
   },
-  customBaseUrl: "http://127.0.0.1:11434/v1",
-  opencodeServerUrl: "http://127.0.0.1:4096",
-  opencodeSessionId: "",
+  savedKeyHints: {},
+  customBaseUrl: "https://api.groq.com/openai/v1",
 };
 
 export const INITIAL_CABINET_FILES: CabinetFile[] = [
@@ -403,6 +472,7 @@ export function createInitialHouseState(): HouseState {
     providers: {
       ...DEFAULT_PROVIDER_CONFIG,
       apiKeys: {},
+      savedKeyHints: {},
       models: { ...DEFAULT_PROVIDER_CONFIG.models },
     },
   };

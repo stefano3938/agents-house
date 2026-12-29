@@ -1,11 +1,11 @@
 # AGENTS.md — Agents House
 
-Guia oficial do repositório **Agents House** para qualquer agente de IA (Antigravity, OpenCode, Codex, Claude Code ou colaboradores).
+Guia oficial do repositório **Agents House** para qualquer agente de IA (Antigravity, Codex, Cursor, Claude Code ou colaboradores).
 
 - **Repositório:** https://github.com/stefano3938/agents-house
 - **Produção (Vercel):** https://agents-house.vercel.app
 - **Pasta local:** `C:\Users\Aluno\Documents\agents-house`
-- **Versão atual:** `0.2.0` (**pré-1.0** — só subir para `1.0.0` quando o usuário aprovar que está pronto para usuários finais)
+- **Versão atual:** `0.3.0` (**pré-1.0** — só subir para `1.0.0` quando o usuário aprovar que está pronto para usuários finais)
 
 ## Documentação viva do projeto (versionada no Git)
 
@@ -23,7 +23,8 @@ Leia estes arquivos antes de propor mudanças grandes:
 3. **Logo:** usar sempre o PNG transparente autoral `public/brand-logo.png` (emblema geométrico A/H, sem casa genérica e sem fundo vermelho quadrado atrás). Clicar na logo deve voltar à página inicial em todas as telas, sem subtítulo abaixo dela.
 4. **Homepage sem scroll vertical:** manter `h-screen w-screen overflow-hidden` em desktop, inspirada em `halden-stories.html`, sem botão `Iniciar` no canto superior direito, sem blocos inferiores extras, com a casa interativa ao vivo no centro e rótulo simples **Agentes** acima dos 8 ícones estilo Orca.
 5. **Agentes dentro da casa em pixel art real:** dentro do `HouseCanvas`, os 8 animais (Orca, Raposa, Coruja, Lobo, Gato, Corvo, Urso, Polvo) devem ser renderizados como personagens pixel art 16-bit (`src/lib/pixel-animals.ts`) executando tarefas reais (digitando no notebook, lendo pasta no Armário aberto, dormindo sob a coberta, aguardando com café, caminhando), nunca imagens quadradas coladas no chão.
-6. **Único campo de instrução com contexto amplo:** manter apenas **1 campo** (`Instrução e contexto do agente`, até `48.000` caracteres) com suporte a importação de perfis de `msitarzewski/agency-agents` e upload de arquivos `.md`.
-7. **Sem blocos jurídicos/governança na UI:** não reintroduzir textos ou abas sobre governança, LGPD, PII, aprovação humana ou auditoria ética.
-8. **Versionamento e Deploy:** manter semver `0.x.y` até aprovação para `1.0.0`. Sempre validar `npm run build`, `npm run typecheck` e `npm test` localmente e confirmar antes de fazer deploy na Vercel quando não tiver sido pedido explicitamente.
-9. **Segurança:** nunca versionar nem expor `.env.local`, chaves de API ou `VERCEL_OIDC_TOKEN`.
+6. **100% Web + Persistência Real:** o produto roda exclusivamente na web (sem `opencode-local` ou scripts stdio locais). Contas reais usam **Neon Postgres + Drizzle ORM + Better Auth**, chaves de API criptografadas com **AES-256-GCM** e servidor **MCP Streamable HTTP** autenticado por Bearer Token por casa (`/api/mcp`). Manter a opção de modo visitante para demonstração rápida.
+7. **Único campo de instrução com contexto amplo:** manter apenas **1 campo** (`Instrução e contexto do agente`, até `48.000` caracteres) com suporte a importação de perfis de `msitarzewski/agency-agents` e upload de arquivos `.md`.
+8. **Sem blocos jurídicos/governança na UI:** não reintroduzir textos ou abas sobre governança, LGPD, PII, aprovação humana ou auditoria ética.
+9. **Versionamento e Deploy:** manter semver `0.x.y` até aprovação para `1.0.0`. Sempre validar `npm run build`, `npm run typecheck` e `npm test` localmente antes de versionar ou publicar.
+10. **Segurança:** nunca versionar nem expor `.env.local`, `.env.development.local`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `VERCEL_OIDC_TOKEN` ou chaves de API de usuários em texto puro.
