@@ -50,7 +50,7 @@ export function suspectInstructions(raw: string) {
 }
 
 export function publicResearch(prompt: string) {
-  return /\b(pesquis\w*|busque|noticias?|atualizad\w*|atuais|recentes?|fontes externas|na web|internet|ao vivo|benchmark\w*|precos|ranking\w*|melhores modelos|search|latest)\b/.test(plain(prompt));
+  return /\b(pesquis\w*|busque|noticias?|atualizad\w*|atuais|recentes?|fontes externas|na web|internet|ao vivo|benchmark\w*|precos|ranking\w*|melhores modelos|search|latest|lancamentos?|modelos? de ia|modelos? atuais|gpt(?:[-\s]?\d+(?:\.\d+)?|[-\s]?(?:astra|oss|sol|luna|terra|neo|cyber))?|claude|gemini|llama|deepseek|qwen|grok|mistral|astra|helium|sonnet|opus|haiku)\b/.test(plain(prompt));
 }
 
 export function briefingUrls(prompt: string) {

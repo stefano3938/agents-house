@@ -35,6 +35,9 @@ test("Capacidades exigidas e pedidos de planejamento são distintos", () => {
     ["Redija um e-mail para a equipe", null],
   ]) assert.equal(checkTask({ ...base, prompt }), expected);
   assert.equal(publicResearch("Resuma os anexos"), false);
+  assert.equal(publicResearch("faça um site simples"), false);
+  assert.equal(publicResearch("crie uma apresentção sobre o gpt astra"), true);
+  assert.equal(publicResearch("Explique o que é GPT-6"), true);
   assert.deepEqual(briefingUrls("Consulte https://example.org/doc."), ["https://example.org/doc"]);
 });
 test("Respostas vazias, interrompidas e falhas do provedor não são entregas", () => {
