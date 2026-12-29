@@ -220,7 +220,7 @@ export function LoginScreen({ onLogin, onGoHome }: LoginScreenProps) {
               color: "var(--muted)",
             }}
           >
-            Português · Local v1
+            Português · v0.2
           </span>
         </header>
 

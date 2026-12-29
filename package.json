@@ -1,6 +1,6 @@
 {
   "name": "agents-house",
-  "version": "2.0.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Agents House — Ambiente visual interativo em vermelho e branco para criar, visualizar e delegar tarefas para agentes de IA dentro de uma casa, com Armário Drive local, Guarda-Roupa e integração de APIs e MCP.",

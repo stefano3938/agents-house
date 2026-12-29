@@ -1,14 +1,14 @@
-# Agents House (v2.0.0)
+# Agents House (v0.2.0 — em desenvolvimento)
 
 **Ambiente visual interativo em pixel art para criar, visualizar e delegar tarefas para agentes de IA dentro de uma casa — com identidade em vermelho e branco, 8 agentes animais em pixel art executando tarefas reais, Armário Drive local, Guarda-Roupa e importação direta de perfis do [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) ou arquivos `.md`.**
 
 - **Repositório (GitHub):** [https://github.com/stefano3938/agents-house](https://github.com/stefano3938/agents-house)
 - **Inspiração base:** [NosytLabs/agent-office](https://github.com/NosytLabs/agent-office) (MIT) · [Overworld](https://www.motionin.design/gallery/overworld) · [agency-agents](https://github.com/msitarzewski/agency-agents) (MIT)
-- **Arquitetura v2:** Zero banco de dados (`localStorage` + `IndexedDB` + Next.js App Router stateless)
+- **Arquitetura atual (pré-1.0):** Zero banco de dados (`localStorage` + `IndexedDB` + Next.js App Router stateless)
 
 ---
 
-## Novidades da v2.0.0
+## Novidades da v0.2.0
 
 1. **Homepage sem scroll (estilo editorial):** casa interativa ao vivo com agentes trabalhando, seletor lateral de cômodos com régua animada em `Motion`, ícones de **Agentes** no estilo Orca e botão **Iniciar**.
 2. **Nova Logo PNG sem fundo:** emblema geométrico autoral **A/H** em grafite e vermelho (`public/brand-logo.png`), clicável em todas as telas para retornar à home.
