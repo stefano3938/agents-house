@@ -1,29 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
-  <rect width="160" height="160" fill="#FFFFFF"/>
-  <rect x="6" y="6" width="148" height="148" fill="#FAF6F5" stroke="#E5DDDC" stroke-width="2"/>
-  <path d="M26 154 C28 122 50 112 80 112 C110 112 132 122 134 154 Z" fill="#FFFFFF" stroke="#1A1616" stroke-width="3"/>
-  <path d="M62 113 L80 135 L98 113" fill="#FAF1F1" stroke="#1A1616" stroke-width="2.5" stroke-linejoin="miter"/>
-  <path d="M75 129 L85 129 L83 154 L77 154 Z" fill="#C4252D" stroke="#1A1616" stroke-width="2"/>
-  <!-- Fox Ears -->
-  <polygon points="36,72 42,24 70,50" fill="#D4572A" stroke="#1A1616" stroke-width="3" stroke-linejoin="miter"/>
-  <polygon points="43,64 47,36 63,52" fill="#FDE9E4"/>
-  <polygon points="124,72 118,24 90,50" fill="#D4572A" stroke="#1A1616" stroke-width="3" stroke-linejoin="miter"/>
-  <polygon points="117,64 113,36 97,52" fill="#FDE9E4"/>
-  <!-- Fox Head -->
-  <path d="M36 74 C36 46 58 40 80 40 C102 40 124 46 124 74 C124 98 102 114 80 116 C58 114 36 98 36 74 Z" fill="#D4572A" stroke="#1A1616" stroke-width="3"/>
-  <!-- Cream Cheeks -->
-  <path d="M37 80 C48 76 64 84 80 115 C58 113 40 99 37 80 Z" fill="#FFFDFB"/>
-  <path d="M123 80 C112 76 96 84 80 115 C102 113 120 99 123 80 Z" fill="#FFFDFB"/>
-  <!-- Glasses -->
-  <rect x="47" y="65" width="26" height="20" rx="2" fill="rgba(255,255,255,0.55)" stroke="#1A1616" stroke-width="3"/>
-  <rect x="87" y="65" width="26" height="20" rx="2" fill="rgba(255,255,255,0.55)" stroke="#1A1616" stroke-width="3"/>
-  <line x1="73" y1="74" x2="87" y2="74" stroke="#1A1616" stroke-width="3"/>
-  <!-- Eyes & Nose -->
-  <circle cx="60" cy="75" r="4" fill="#1A1616"/>
-  <circle cx="61.5" cy="73.5" r="1.4" fill="#FFFFFF"/>
-  <circle cx="100" cy="75" r="4" fill="#1A1616"/>
-  <circle cx="101.5" cy="73.5" r="1.4" fill="#FFFFFF"/>
-  <polygon points="73,94 87,94 80,102" fill="#1A1616"/>
-  <path d="M74 105 Q80 109 86 105" fill="none" stroke="#1A1616" stroke-width="2.2" stroke-linecap="square"/>
-  <rect x="102" y="132" width="10" height="10" fill="#C4252D"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#FFFFFF"/>
+  <!-- Sculptural angular Fox mask -->
+  <polygon points="22,22 50,42 30,66" fill="#151313"/>
+  <polygon points="98,22 70,42 90,66" fill="#151313"/>
+  <polygon points="28,32 42,42 33,54" fill="#C4252D"/>
+  <polygon points="92,32 78,42 87,54" fill="#C4252D"/>
+  <path d="M24 54 L60 36 L96 54 L84 86 L60 104 L36 86 Z" fill="#151313"/>
+  <!-- White geometric cheeks -->
+  <polygon points="28,60 56,78 60,100 38,84" fill="#FFFFFF"/>
+  <polygon points="92,60 64,78 60,100 82,84" fill="#FFFFFF"/>
+  <!-- Slanted sharp eyes -->
+  <polygon points="40,56 54,60 51,65 41,62" fill="#FFFFFF"/>
+  <polygon points="80,56 66,60 69,65 79,62" fill="#FFFFFF"/>
+  <polygon points="54,84 66,84 60,92" fill="#C4252D"/>
 </svg>

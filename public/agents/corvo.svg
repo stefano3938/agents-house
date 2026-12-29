@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#FFFFFF"/>
+  <!-- Sleek geometric Raven profile (Orca monochrome lineage) -->
+  <path d="M24 96 C26 52 46 24 76 26 C88 27 94 34 94 42 L110 48 L92 56 C88 78 72 96 48 102 Z" fill="#151313"/>
+  <!-- Crisp beak division & white wing cut -->
+  <polygon points="92,42 110,48 92,52" fill="#C4252D"/>
+  <circle cx="76" cy="43" r="5" fill="#FFFFFF"/>
+  <circle cx="77" cy="43" r="2.2" fill="#151313"/>
+  <path d="M34 86 C46 70 62 66 78 68 C68 82 54 90 34 86 Z" fill="#FFFFFF"/>
+</svg>

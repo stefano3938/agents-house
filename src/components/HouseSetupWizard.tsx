@@ -17,11 +17,19 @@ import {
   getAnimalImage,
 } from "@/lib/house-presets";
 import {
-  BrandHouseMark,
+  MAX_AGENT_INSTRUCTION_CHARS,
+  createAgentFromParsedMarkdown,
+  type ParsedMarkdownAgent,
+} from "@/lib/agent-markdown";
+import { AgencyImportModal } from "./AgencyImportModal";
+import {
+  BrandLogo,
   IconCheck,
+  IconDownload,
   IconPlug,
   IconPlus,
   IconTrash,
+  IconUpload,
 } from "./HouseIcons";
 
 interface HouseSetupWizardProps {
@@ -32,12 +40,14 @@ interface HouseSetupWizardProps {
     providers: ProviderConfig;
   }) => void;
   onBackToLogin: () => void;
+  onGoHome: () => void;
 }
 
 export function HouseSetupWizard({
   user,
   onComplete,
   onBackToLogin,
+  onGoHome,
 }: HouseSetupWizardProps) {
   const [step, setStep] = useState<1 | 2>(1);
   const [houseName, setHouseName] = useState(`Casa de ${user.organization}`);
@@ -56,6 +66,16 @@ export function HouseSetupWizard({
 
   const [testingConn, setTestingConn] = useState(false);
   const [connFeedback, setConnFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [importModal, setImportModal] = useState<"closed" | "agency" | "markdown">("closed");
+
+  function handleImportAgent(parsed: ParsedMarkdownAgent) {
+    if (agents.length >= 8) return;
+    const created = createAgentFromParsedMarkdown(parsed, agents.length, SIGNATURE_HOUSE_FURNITURE);
+    if (agents.some((a) => a.name === created.name)) {
+      created.name = `${created.name} ${agents.length + 1}`;
+    }
+    setAgents((prev) => [...prev, created]);
+  }
 
   function setAgentCount(targetCount: number) {
     const clamped = Math.max(1, Math.min(8, targetCount));
@@ -147,29 +167,20 @@ export function HouseSetupWizard({
         style={{ borderColor: "var(--line)", background: "var(--white)" }}
       >
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-9 h-9 flex items-center justify-center border"
-              style={{
-                background: "var(--brand-red)",
-                borderColor: "var(--charcoal)",
-                color: "var(--white)",
-              }}
-            >
-              <BrandHouseMark size={20} />
-            </div>
-            <div>
-              <h1 className="font-bold text-base leading-tight">Montagem da Agents House</h1>
-              <p className="text-xs" style={{ color: "var(--muted)" }}>
-                {user.name} — {user.organization}
-              </p>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="flex items-center gap-3 cursor-pointer"
+            aria-label="Agents House — Voltar para a página inicial"
+          >
+            <BrandLogo size={32} />
+            <span className="font-bold text-lg tracking-tight">Agents House</span>
+          </button>
 
           <nav aria-label="Etapas de configuração" className="flex items-center border" style={{ borderColor: "var(--line-strong)" }}>
             {[
               { n: 1 as const, label: "1. Agentes da Casa" },
-              { n: 2 as const, label: "2. API de IA e MCP" },
+              { n: 2 as const, label: "2. Conexão de IA" },
             ].map((s, idx) => {
               const active = step === s.n;
               return (
@@ -247,8 +258,30 @@ export function HouseSetupWizard({
               </div>
             </div>
 
-            <div className="ah-card p-4">
-              <p className="text-xs font-semibold mb-2.5">Adicionar especialista pronto</p>
+            <div className="ah-card p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold">Adicionar ou importar especialista</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={agents.length >= 8}
+                    onClick={() => setImportModal("agency")}
+                    className="ah-btn-primary !min-h-[34px] !px-3 text-xs"
+                  >
+                    <IconDownload size={13} />
+                    Biblioteca agency-agents
+                  </button>
+                  <button
+                    type="button"
+                    disabled={agents.length >= 8}
+                    onClick={() => setImportModal("markdown")}
+                    className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
+                  >
+                    <IconUpload size={13} />
+                    Importar arquivo .md
+                  </button>
+                </div>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {ROLE_TEMPLATES.map((tpl, idx) => (
                   <button
@@ -317,18 +350,25 @@ export function HouseSetupWizard({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Instrução do agente</label>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="text-xs font-semibold">Instrução e contexto do agente</label>
+                      <span className="font-mono text-[10px] tabular-nums" style={{ color: "var(--muted)" }}>
+                        {agent.systemPrompt.length.toLocaleString("pt-BR")} / {MAX_AGENT_INSTRUCTION_CHARS.toLocaleString("pt-BR")}
+                      </span>
+                    </div>
                     <textarea
-                      rows={2}
+                      rows={4}
+                      maxLength={MAX_AGENT_INSTRUCTION_CHARS}
                       value={agent.systemPrompt}
-                      onChange={(e) => updateAgent(agent.id, { systemPrompt: e.target.value })}
-                      className="ah-input !min-h-[58px] text-xs"
+                      onChange={(e) => updateAgent(agent.id, { systemPrompt: e.target.value.slice(0, MAX_AGENT_INSTRUCTION_CHARS) })}
+                      placeholder="Escreva ou cole todo o contexto, instruções ou Markdown do agente..."
+                      className="ah-input font-mono !min-h-[96px] text-xs leading-relaxed resize-y"
                     />
                   </div>
 
                   <div>
                     <span className="block text-xs font-semibold mb-1.5">
-                      Personagem ilustrado
+                      Agente
                     </span>
                     <div className="grid grid-cols-8 gap-1">
                       {ANIMAL_CHARACTERS.map((animal) => {
@@ -545,17 +585,7 @@ export function HouseSetupWizard({
                   </div>
                 </div>
 
-                <div
-                  className="p-4 border-l-4 border bg-white text-xs space-y-1"
-                  style={{ borderColor: "var(--line)", borderLeftColor: "var(--brand-red)" }}
-                >
-                  <p className="font-semibold">Servidor MCP incluído</p>
-                  <p style={{ color: "var(--muted)" }}>
-                    Dentro da casa (aba APIs e MCP), você encontrará o endpoint{" "}
-                    <code className="font-mono">/api/mcp</code> pronto para conectar Antigravity,
-                    OpenCode e Codex CLI ao Armário da casa.
-                  </p>
-                </div>
+                
               </div>
             </div>
           </section>
@@ -586,6 +616,15 @@ export function HouseSetupWizard({
           )}
         </div>
       </main>
+
+      {importModal !== "closed" && (
+        <AgencyImportModal
+          initialTab={importModal}
+          canAddMore={agents.length < 8}
+          onImportAgent={handleImportAgent}
+          onClose={() => setImportModal("closed")}
+        />
+      )}
     </div>
   );
 }

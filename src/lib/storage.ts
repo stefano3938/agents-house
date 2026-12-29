@@ -5,10 +5,10 @@ import {
   createInitialHouseState,
 } from "./house-presets";
 
-const HOUSE_STORAGE_KEY = "agents_house_state_v2";
-const CABINET_FALLBACK_KEY = "agents_house_cabinet_fallback_v1";
-const WARDROBE_FALLBACK_KEY = "agents_house_wardrobe_fallback_v2";
-const IDB_NAME = "agents_house_drive_db";
+const HOUSE_STORAGE_KEY = "agents_house_state_v3";
+const CABINET_FALLBACK_KEY = "agents_house_cabinet_fallback_v3";
+const WARDROBE_FALLBACK_KEY = "agents_house_wardrobe_fallback_v3";
+const IDB_NAME = "agents_house_drive_db_v3";
 const IDB_VERSION = 1;
 const STORE_CABINET = "cabinet_files";
 const STORE_WARDROBE = "wardrobe_items";
@@ -84,7 +84,6 @@ export function loadHouseState(): HouseState {
     return {
       ...base,
       ...parsed,
-      governance: { ...base.governance, ...(parsed.governance ?? {}) },
       providers: {
         ...base.providers,
         ...(parsed.providers ?? {}),
@@ -101,24 +100,19 @@ export function saveHouseState(state: HouseState): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(HOUSE_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage quota exceeded or restricted mode — keep app functional in memory
-  }
+  } catch {}
 }
 
 export function clearHouseState(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(HOUSE_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
+  } catch {}
 }
 
 export async function loadCabinetFiles(): Promise<CabinetFile[]> {
   const idbFiles = await idbGetAll<CabinetFile>(STORE_CABINET);
   if (idbFiles && idbFiles.length > 0) return idbFiles;
-
   if (typeof window !== "undefined") {
     try {
       const fallback = window.localStorage.getItem(CABINET_FALLBACK_KEY);
@@ -126,11 +120,8 @@ export async function loadCabinetFiles(): Promise<CabinetFile[]> {
         const parsed = JSON.parse(fallback) as CabinetFile[];
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch {
-      // Ignore parse errors
-    }
+    } catch {}
   }
-
   await saveCabinetFiles(INITIAL_CABINET_FILES);
   return INITIAL_CABINET_FILES;
 }
@@ -140,16 +131,13 @@ export async function saveCabinetFiles(files: CabinetFile[]): Promise<void> {
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(CABINET_FALLBACK_KEY, JSON.stringify(files));
-    } catch {
-      // IndexedDB holds large files when localStorage overflows
-    }
+    } catch {}
   }
 }
 
 export async function loadWardrobeItems(): Promise<WardrobeItem[]> {
   const idbItems = await idbGetAll<WardrobeItem>(STORE_WARDROBE);
   if (idbItems && idbItems.length > 0) return idbItems;
-
   if (typeof window !== "undefined") {
     try {
       const fallback = window.localStorage.getItem(WARDROBE_FALLBACK_KEY);
@@ -157,11 +145,8 @@ export async function loadWardrobeItems(): Promise<WardrobeItem[]> {
         const parsed = JSON.parse(fallback) as WardrobeItem[];
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch {
-      // Ignore parse errors
-    }
+    } catch {}
   }
-
   await saveWardrobeItems(INITIAL_WARDROBE_ITEMS);
   return INITIAL_WARDROBE_ITEMS;
 }
@@ -171,37 +156,6 @@ export async function saveWardrobeItems(items: WardrobeItem[]): Promise<void> {
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(WARDROBE_FALLBACK_KEY, JSON.stringify(items));
-    } catch {
-      // Ignore quota issues
-    }
+    } catch {}
   }
-}
-
-export function exportFullBackupJson(
-  state: HouseState,
-  cabinet: CabinetFile[],
-  wardrobe: WardrobeItem[],
-  includeApiKeys = false
-): string {
-  const sanitizedState: HouseState = includeApiKeys
-    ? state
-    : {
-        ...state,
-        providers: {
-          ...state.providers,
-          apiKeys: {},
-        },
-      };
-  return JSON.stringify(
-    {
-      exportedAt: new Date().toISOString(),
-      app: "Agents House",
-      version: 1,
-      house: sanitizedState,
-      cabinet,
-      wardrobe,
-    },
-    null,
-    2
-  );
 }

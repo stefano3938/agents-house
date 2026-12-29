@@ -18,13 +18,15 @@ const base = (size = 18) => ({
   "aria-hidden": true as const,
 });
 
-export function BrandHouseMark({ className = "", size = 24 }: IconProps) {
+export function BrandLogo({ className = "", size = 32 }: IconProps) {
   return (
-    <svg {...base(size)} className={className}>
-      <path d="M2 12L12 3L17 7.5V4H20V10.2L22 12" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="miter" />
-      <path d="M5 11.5V21H10V15H14V21H19V11.5" stroke="currentColor" strokeWidth="2" strokeLinejoin="miter" />
-      <rect x="10.5" y="15.5" width="3" height="5.5" fill="var(--brand-red)" />
-    </svg>
+    <img
+      src="/brand-logo.png"
+      alt=""
+      width={size}
+      height={size}
+      className={`object-contain block shrink-0 ${className}`}
+    />
   );
 }
 
@@ -82,15 +84,6 @@ export function IconPlug({ className = "", size = 18 }: IconProps) {
       <line x1="10" y1="12" x2="14" y2="12" stroke="currentColor" strokeWidth="2" />
       <line x1="6.5" y1="4" x2="6.5" y2="8" stroke="currentColor" strokeWidth="1.9" />
       <line x1="17.5" y1="16" x2="17.5" y2="20" stroke="var(--brand-red)" strokeWidth="1.9" />
-    </svg>
-  );
-}
-
-export function IconShield({ className = "", size = 18 }: IconProps) {
-  return (
-    <svg {...base(size)} className={className}>
-      <polygon points="12,3 20,6 20,13.5 12,21 4,13.5 4,6" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="miter" />
-      <polyline points="8.5,12 11,14.5 15.8,9.5" stroke="var(--brand-red)" strokeWidth="2.1" strokeLinejoin="miter" />
     </svg>
   );
 }
@@ -200,16 +193,6 @@ export function IconPause({ paused = false, className = "", size = 15 }: IconPro
     <svg {...base(size)} className={className}>
       <rect x="6" y="5" width="4" height="14" fill="currentColor" />
       <rect x="14" y="5" width="4" height="14" fill="currentColor" />
-    </svg>
-  );
-}
-
-export function IconAlert({ className = "", size = 16 }: IconProps) {
-  return (
-    <svg {...base(size)} className={className}>
-      <polygon points="12,3 22,20 2,20" stroke="currentColor" strokeWidth="2" strokeLinejoin="miter" />
-      <line x1="12" y1="9" x2="12" y2="14" stroke="var(--brand-red)" strokeWidth="2.2" />
-      <rect x="11" y="16" width="2" height="2" fill="var(--brand-red)" />
     </svg>
   );
 }

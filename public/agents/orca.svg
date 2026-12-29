@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#FFFFFF"/>
+  <!-- Sweeping leaping Orca silhouette -->
+  <path d="M18 82 C24 44 54 22 86 28 C98 30 106 42 104 54 C102 68 88 74 74 74 C60 74 48 80 38 94 C31 94 24 89 18 82 Z" fill="#151313"/>
+  <!-- Tall dorsal fin -->
+  <path d="M52 34 L46 12 C58 14 66 22 68 30 Z" fill="#151313"/>
+  <!-- Tail fluke -->
+  <path d="M22 80 L8 70 L14 88 L26 94 Z" fill="#C4252D"/>
+  <!-- Iconic crisp white Orca eye patch & belly sweep -->
+  <ellipse cx="83" cy="44" rx="11" ry="6" transform="rotate(-14 83 44)" fill="#FFFFFF"/>
+  <path d="M40 88 C52 72 72 67 96 63 C92 71 80 77 66 78 C54 79 46 84 40 88 Z" fill="#FFFFFF"/>
+  <circle cx="91" cy="51" r="2.6" fill="#FFFFFF"/>
+</svg>

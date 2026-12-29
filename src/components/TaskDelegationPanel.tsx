@@ -1,20 +1,16 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import type {
   AgentProfile,
   CabinetFile,
-  GovernanceSettings,
   ProviderConfig,
   TaskRun,
 } from "@/types/house";
-import { inspectPromptGovernance } from "@/lib/governance";
 import { PROVIDER_CATALOG } from "@/lib/house-presets";
 import {
-  IconAlert,
   IconCabinet,
   IconChain,
-  IconCheck,
   IconCopy,
   IconDelegate,
 } from "./HouseIcons";
@@ -24,7 +20,6 @@ interface TaskDelegationPanelProps {
   selectedAgentId: string | null;
   cabinetFiles: CabinetFile[];
   tasks: TaskRun[];
-  governance: GovernanceSettings;
   providers: ProviderConfig;
   isRunning: boolean;
   onDelegateSingle: (params: {
@@ -39,7 +34,6 @@ interface TaskDelegationPanelProps {
     prompt: string;
     fileIds: string[];
   }) => Promise<void>;
-  onApproveTask: (taskId: string) => void;
   onSaveOutputToCabinet: (task: TaskRun) => void;
   onNotify: (msg: string) => void;
 }
@@ -48,12 +42,12 @@ const SAMPLE_PROMPTS = [
   {
     title: "Diagnóstico de gargalos operacionais",
     prompt:
-      "Analise o Manual de Processos e o Briefing Trimestral no Armário. Liste os 3 maiores gargalos de atendimento, proponha automações com IA mantendo revisão humana e defina indicadores (KPIs) para medir eficiência.",
+      "Analise o Manual de Processos e o Briefing Trimestral no Armário. Liste os 3 maiores gargalos de atendimento, proponha melhorias práticas e defina indicadores (KPIs).",
   },
   {
-    title: "Comunicado interno sobre uso ético de IA",
+    title: "Resumo executivo semanal",
     prompt:
-      "Redija um comunicado executivo claro para a equipe explicando como utilizar o Agents House seguindo as Diretrizes Éticas e LGPD do Armário, destacando boas práticas de privacidade.",
+      "Redija um resumo executivo curto e claro com base nos documentos do Armário destacando prioridades da semana e próximos passos.",
   },
 ];
 
@@ -62,12 +56,10 @@ export function TaskDelegationPanel({
   selectedAgentId,
   cabinetFiles,
   tasks,
-  governance,
   providers,
   isRunning,
   onDelegateSingle,
   onDelegateChain,
-  onApproveTask,
   onSaveOutputToCabinet,
   onNotify,
 }: TaskDelegationPanelProps) {
@@ -89,16 +81,6 @@ export function TaskDelegationPanel({
 
   const effectiveAgentId =
     agents.some((a) => a.id === agentId) ? agentId : agents[0]?.id ?? "";
-
-  const liveGov = useMemo(
-    () =>
-      inspectPromptGovernance(prompt, {
-        piiGuardEnabled: governance.piiGuardEnabled,
-        redactPiiAutomatically: governance.redactPiiAutomatically,
-        maxPromptChars: governance.maxPromptChars,
-      }),
-    [prompt, governance]
-  );
 
   function toggleAttach(fileId: string) {
     setAttachedIds((prev) =>
@@ -310,27 +292,6 @@ export function TaskDelegationPanel({
           </div>
         </div>
 
-        {liveGov.report.hasPii && (
-          <div
-            role="alert"
-            className="p-2.5 border text-xs flex items-start gap-2"
-            style={{
-              background: "var(--amber-tint)",
-              borderColor: "var(--amber-signal)",
-              color: "#733706",
-            }}
-          >
-            <IconAlert size={15} className="shrink-0 mt-0.5" />
-            <div>
-              <strong>Guarda LGPD detectou dados sensíveis:</strong>{" "}
-              {liveGov.report.findings.map((f) => `${f.label} (${f.count})`).join(", ")}.{" "}
-              {governance.redactPiiAutomatically
-                ? "Eles serão anonimizados automaticamente antes do envio."
-                : "Ative a anonimização na aba Ética ou remova-os manualmente."}
-            </div>
-          </div>
-        )}
-
         <button
           type="submit"
           disabled={isRunning || !prompt.trim()}
@@ -349,7 +310,7 @@ export function TaskDelegationPanel({
 
         {tasks.length === 0 ? (
           <p className="text-xs py-2" style={{ color: "var(--muted)" }}>
-            Nenhuma tarefa delegada ainda. Selecione um exemplo acima para acompanhar o agente
+            Nenhuma tarefa delegada ainda. Use um exemplo acima para acompanhar o agente
             consultando o Armário e trabalhando na mesa.
           </p>
         ) : (
@@ -399,34 +360,12 @@ export function TaskDelegationPanel({
                     }}
                   >
                     {activeTask.mode === "simulation"
-                      ? "Simulação IA"
+                      ? "Simulação"
                       : activeTask.mode === "opencode-local"
                         ? "OpenCode Local"
                         : "IA Real"}
                   </span>
                 </div>
-
-                {activeTask.awaitingApproval && (
-                  <div
-                    className="p-2.5 border flex flex-wrap items-center justify-between gap-2 text-xs"
-                    style={{
-                      background: "var(--amber-tint)",
-                      borderColor: "var(--amber-signal)",
-                    }}
-                  >
-                    <span className="inline-flex items-center gap-1.5 font-semibold">
-                      <IconAlert size={14} />
-                      Supervisão humana: confirme para aprovar esta entrega.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onApproveTask(activeTask.id)}
-                      className="ah-btn-primary !min-h-[32px] !px-3 text-xs"
-                    >
-                      <IconCheck size={13} /> Aprovar entrega
-                    </button>
-                  </div>
-                )}
 
                 <pre
                   className="text-xs whitespace-pre-wrap font-sans p-3 border max-h-72 overflow-y-auto leading-relaxed"

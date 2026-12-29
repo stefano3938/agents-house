@@ -8,14 +8,14 @@ import { IconCheck, IconCopy, IconPlug } from "./HouseIcons";
 interface IntegrationsPanelProps {
   providers: ProviderConfig;
   onChangeProviders: (next: ProviderConfig) => void;
-  onLogAudit: (summary: string, severity?: "info" | "warning") => void;
+  
   onNotify: (msg: string) => void;
 }
 
 export function IntegrationsPanel({
   providers,
   onChangeProviders,
-  onLogAudit,
+  
   onNotify,
 }: IntegrationsPanelProps) {
   const [testing, setTesting] = useState(false);
@@ -49,7 +49,7 @@ export function IntegrationsPanel({
       const data = (await res.json()) as { ok: boolean; message?: string; error?: string };
       const msg = data.ok ? data.message || "Conexão validada." : data.error || "Falha ao conectar.";
       setTestResult({ ok: data.ok, msg });
-      onLogAudit(`Teste de conexão (${p}): ${msg}`, data.ok ? "info" : "warning");
+      
     } catch {
       setTestResult({ ok: false, msg: "Erro de rede ao testar provedor." });
     } finally {
@@ -67,7 +67,7 @@ export function IntegrationsPanel({
       });
       const json = await res.json();
       setMcpLiveOutput(JSON.stringify(json, null, 2));
-      onLogAudit("Endpoint MCP /api/mcp validado (tools/list).");
+      
       onNotify("Servidor MCP respondeu com sucesso.");
     } catch {
       setMcpLiveOutput("Erro ao consultar /api/mcp.");

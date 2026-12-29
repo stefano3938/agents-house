@@ -1,33 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
-  <rect width="160" height="160" fill="#FFFFFF"/>
-  <rect x="6" y="6" width="148" height="148" fill="#FAF6F5" stroke="#E5DDDC" stroke-width="2"/>
-  <path d="M28 154 C30 122 52 112 80 112 C108 112 130 122 132 154 Z" fill="#FFFFFF" stroke="#1A1616" stroke-width="3"/>
-  <!-- Red Neckerchief -->
-  <polygon points="52,114 108,114 80,140" fill="#C4252D" stroke="#1A1616" stroke-width="2.5"/>
-  <!-- Cat Ears -->
-  <polygon points="38,68 40,26 70,48" fill="#E08B3E" stroke="#1A1616" stroke-width="3"/>
-  <polygon points="45,58 46,36 62,48" fill="#FCE0D5"/>
-  <polygon points="122,68 120,26 90,48" fill="#E08B3E" stroke="#1A1616" stroke-width="3"/>
-  <polygon points="115,58 114,36 98,48" fill="#FCE0D5"/>
-  <!-- Cat Head -->
-  <ellipse cx="80" cy="79" rx="42" ry="37" fill="#E89A4F" stroke="#1A1616" stroke-width="3"/>
-  <!-- Stripes -->
-  <line x1="80" y1="44" x2="80" y2="57" stroke="#A85B1C" stroke-width="3.5"/>
-  <line x1="70" y1="46" x2="72" y2="56" stroke="#A85B1C" stroke-width="3"/>
-  <line x1="90" y1="46" x2="88" y2="56" stroke="#A85B1C" stroke-width="3"/>
-  <!-- Muzzle -->
-  <ellipse cx="80" cy="95" rx="18" ry="13" fill="#FFFDFB"/>
-  <!-- Eyes -->
-  <circle cx="62" cy="76" r="5" fill="#1A1616"/>
-  <circle cx="63.5" cy="74" r="1.8" fill="#FFFFFF"/>
-  <circle cx="98" cy="76" r="5" fill="#1A1616"/>
-  <circle cx="99.5" cy="74" r="1.8" fill="#FFFFFF"/>
-  <!-- Whiskers -->
-  <line x1="26" y1="86" x2="48" y2="89" stroke="#1A1616" stroke-width="2"/>
-  <line x1="26" y1="95" x2="48" y2="95" stroke="#1A1616" stroke-width="2"/>
-  <line x1="134" y1="86" x2="112" y2="89" stroke="#1A1616" stroke-width="2"/>
-  <line x1="134" y1="95" x2="112" y2="95" stroke="#1A1616" stroke-width="2"/>
-  <!-- Nose -->
-  <polygon points="75,88 85,88 80,94" fill="#C4252D"/>
-  <path d="M72 99 Q80 104 88 99" fill="none" stroke="#1A1616" stroke-width="2.2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#FFFFFF"/>
+  <!-- Minimalist black-and-white studio Cat -->
+  <polygon points="28,24 52,40 30,60" fill="#151313"/>
+  <polygon points="92,24 68,40 90,60" fill="#151313"/>
+  <circle cx="60" cy="64" r="34" fill="#151313"/>
+  <!-- Negative-space white muzzle crescent -->
+  <path d="M36 74 C44 92 76 92 84 74 C76 70 68 74 60 74 C52 74 44 70 36 74 Z" fill="#FFFFFF"/>
+  <ellipse cx="47" cy="58" rx="4.8" ry="6.5" fill="#FFFFFF"/>
+  <ellipse cx="73" cy="58" rx="4.8" ry="6.5" fill="#FFFFFF"/>
+  <polygon points="55,70 65,70 60,77" fill="#C4252D"/>
+  <rect x="40" y="96" width="40" height="7" fill="#C4252D"/>
 </svg>

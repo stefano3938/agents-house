@@ -1,12 +1,12 @@
 export type AnimalAvatarId =
+  | "orca"
   | "raposa"
   | "coruja"
-  | "guaxinim"
-  | "urso"
   | "lobo"
   | "gato"
-  | "coelho"
-  | "panda";
+  | "corvo"
+  | "urso"
+  | "polvo";
 
 export type RoomKind = "office" | "bedroom" | "living" | "archive";
 
@@ -48,7 +48,7 @@ export type AgentRolePreset =
   | "writer"
   | "developer"
   | "analyst"
-  | "auditor"
+  | "reviewer"
   | "manager"
   | "creative"
   | "automation";
@@ -132,21 +132,6 @@ export interface WardrobeItem {
   createdAt: string;
 }
 
-export interface PiiFinding {
-  type: "cpf" | "cnpj" | "email" | "phone" | "credit_card" | "api_key";
-  label: string;
-  matchPreview: string;
-  count: number;
-}
-
-export interface GovernanceCheckResult {
-  passed: boolean;
-  hasPii: boolean;
-  findings: PiiFinding[];
-  redactedApplied: boolean;
-  warnings: string[];
-}
-
 export interface TaskRun {
   id: string;
   title: string;
@@ -154,38 +139,17 @@ export interface TaskRun {
   agentId: string;
   agentName: string;
   chainGroupId?: string;
-  status: "running" | "needs_input" | "completed" | "error";
+  status: "running" | "completed" | "error";
   mode: "real" | "simulation" | "opencode-local";
   provider: AIProviderId;
   model: string;
   attachedFileIds: string[];
   output: string;
   errorMessage?: string;
-  governance: GovernanceCheckResult;
   tokensReported: number | null;
   latencyMs: number | null;
   createdAt: string;
   completedAt?: string;
-  awaitingApproval?: boolean;
-}
-
-export interface GovernanceSettings {
-  piiGuardEnabled: boolean;
-  redactPiiAutomatically: boolean;
-  humanApprovalForExternal: boolean;
-  showAiTransparencyBadge: boolean;
-  maxPromptChars: number;
-  ethicalCharterAccepted: boolean;
-}
-
-export interface AuditEntry {
-  id: string;
-  timestamp: string;
-  category: "task" | "governance" | "cabinet" | "mcp" | "connection" | "auth";
-  severity: "info" | "warning" | "alert";
-  actor: string;
-  summary: string;
-  details?: string;
 }
 
 export interface ProviderConfig {
@@ -215,7 +179,5 @@ export interface HouseState {
   furniture: FurnitureItem[];
   agents: AgentProfile[];
   tasks: TaskRun[];
-  auditLog: AuditEntry[];
-  governance: GovernanceSettings;
   providers: ProviderConfig;
 }

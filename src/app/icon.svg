@@ -1,5 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#C4252D"/>
-  <polygon points="10,32 32,12 44,23 44,14 51,14 51,29 54,32 48,32 48,52 16,52 16,32" fill="#FFFFFF"/>
-  <rect x="27" y="36" width="10" height="16" fill="#C4252D"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="64" height="64">
+  <!-- Left Obsidian Architectural Monolith (forms left leg of A + left pillar of H) -->
+  <path d="M28 220 L28 118 L116 32 L116 90 L74 132 L74 220 Z" fill="#181414"/>
+  <!-- Right Crimson Folded Ribbon (forms right apex + cantilevered architectural span) -->
+  <path d="M136 22 L228 112 L228 220 L182 220 L182 132 L136 86 Z" fill="#C4252D"/>
+  <!-- Precision H-Crossbar interlocking left obsidian pillar toward right crimson wing -->
+  <polygon points="88,162 168,162 168,196 88,196" fill="#181414"/>
+  <!-- Crisp floating Crimson Agent Core centered cleanly in the open portal -->
+  <polygon points="128,104 146,122 128,140 110,122" fill="#C4252D"/>
 </svg>

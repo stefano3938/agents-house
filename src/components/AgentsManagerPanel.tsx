@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import type { AgentProfile, FurnitureItem } from "@/types/house";
 import {
   ANIMAL_CHARACTERS,
@@ -8,7 +8,14 @@ import {
   createAgentFromTemplate,
   getAnimalImage,
 } from "@/lib/house-presets";
-import { IconPlus, IconTrash } from "./HouseIcons";
+import {
+  MAX_AGENT_INSTRUCTION_CHARS,
+  createAgentFromParsedMarkdown,
+  parseAgentMarkdown,
+  type ParsedMarkdownAgent,
+} from "@/lib/agent-markdown";
+import { AgencyImportModal } from "./AgencyImportModal";
+import { IconDownload, IconPlus, IconTrash, IconUpload } from "./HouseIcons";
 
 interface AgentsManagerPanelProps {
   agents: AgentProfile[];
@@ -32,6 +39,9 @@ export function AgentsManagerPanel({
   onNotify,
 }: AgentsManagerPanelProps) {
   const [showAdd, setShowAdd] = useState(false);
+  const [importModal, setImportModal] = useState<"closed" | "agency" | "markdown">("closed");
+  const replaceMdInputRef = useRef<HTMLInputElement | null>(null);
+
   const selected =
     agents.find((a) => a.id === selectedAgentId) ?? agents[0] ?? null;
 
@@ -54,21 +64,68 @@ export function AgentsManagerPanel({
     onNotify(`${created.name} (${created.roleLabel}) chegou à casa.`);
   }
 
+  function handleImportParsedAgent(parsed: ParsedMarkdownAgent) {
+    if (agents.length >= 8) {
+      onNotify("Limite máximo de 8 agentes na casa atingido.");
+      return;
+    }
+    const created = createAgentFromParsedMarkdown(parsed, agents.length, furniture);
+    if (agents.some((a) => a.name === created.name)) {
+      created.name = `${created.name} ${agents.length + 1}`;
+    }
+    onAddAgent(created);
+    onSelectAgent(created.id);
+    onNotify(`${created.name} importado com sucesso para a casa.`);
+  }
+
+  async function handleLoadMdIntoSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !selected) return;
+    const raw = await file.text();
+    if (!raw.trim()) return;
+    const parsed = parseAgentMarkdown(raw, { filename: file.name });
+    onUpdateAgent(selected.id, {
+      systemPrompt: parsed.systemPrompt,
+      roleLabel: parsed.roleLabel || selected.roleLabel,
+      skills: parsed.skills.length > 0 ? parsed.skills : selected.skills,
+    });
+    onNotify(`Contexto de "${file.name}" carregado em ${selected.name}.`);
+    e.target.value = "";
+  }
+
   return (
     <div className="space-y-4">
       <div className="ah-card-roof p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-sm">
             Moradores da Casa ({agents.length}/8)
           </h3>
-          <button
-            type="button"
-            disabled={agents.length >= 8}
-            onClick={() => setShowAdd((v) => !v)}
-            className="ah-btn-primary !min-h-[34px] !px-3 text-xs"
-          >
-            <IconPlus size={13} /> Novo agente
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={agents.length >= 8}
+              onClick={() => setImportModal("agency")}
+              className="ah-btn-secondary !min-h-[32px] !px-2.5 text-xs"
+            >
+              <IconDownload size={12} /> agency-agents
+            </button>
+            <button
+              type="button"
+              disabled={agents.length >= 8}
+              onClick={() => setImportModal("markdown")}
+              className="ah-btn-secondary !min-h-[32px] !px-2.5 text-xs"
+            >
+              <IconUpload size={12} /> .md
+            </button>
+            <button
+              type="button"
+              disabled={agents.length >= 8}
+              onClick={() => setShowAdd((v) => !v)}
+              className="ah-btn-primary !min-h-[32px] !px-2.5 text-xs"
+            >
+              <IconPlus size={12} /> Novo
+            </button>
+          </div>
         </div>
 
         {showAdd && (
@@ -76,7 +133,7 @@ export function AgentsManagerPanel({
             className="p-3 border space-y-2"
             style={{ background: "var(--red-50)", borderColor: "var(--red-200)" }}
           >
-            <p className="text-xs font-semibold">Adicionar especialista:</p>
+            <p className="text-xs font-semibold">Adicionar especialista pronto:</p>
             <div className="flex flex-wrap gap-1.5">
               {ROLE_TEMPLATES.map((tpl, idx) => (
                 <button
@@ -141,20 +198,20 @@ export function AgentsManagerPanel({
       {selected && (
         <div className="ah-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
               <img
                 src={getAnimalImage(selected.animalId)}
                 alt={selected.name}
-                className="w-10 h-10 border object-contain bg-white"
+                className="w-10 h-10 border object-contain bg-white shrink-0"
                 style={{ borderColor: "var(--charcoal)" }}
               />
-              <h3 className="font-bold text-sm">Perfil de {selected.name}</h3>
+              <h3 className="font-bold text-sm truncate">Perfil de {selected.name}</h3>
             </div>
             <button
               type="button"
               disabled={agents.length <= 1}
               onClick={() => onRemoveAgent(selected.id)}
-              className="p-2 border cursor-pointer disabled:opacity-40"
+              className="p-2 border cursor-pointer disabled:opacity-40 shrink-0"
               style={{ borderColor: "var(--line-strong)", color: "var(--brand-red)" }}
               aria-label={`Remover ${selected.name}`}
             >
@@ -241,20 +298,55 @@ export function AgentsManagerPanel({
             </div>
           </div>
 
+          {/* Single expanded Instruction + full context input (supports up to 48.000 chars & direct .md loading) */}
           <div>
-            <label className="block text-xs font-semibold mb-1">Instrução (System Prompt)</label>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <label htmlFor="agent-instruction-input" className="text-xs font-semibold">
+                Instrução e contexto do agente
+              </label>
+              <button
+                type="button"
+                onClick={() => replaceMdInputRef.current?.click()}
+                className="text-[11px] font-semibold underline cursor-pointer"
+                style={{ color: "var(--brand-red)" }}
+              >
+                Carregar .md aqui
+              </button>
+              <input
+                ref={replaceMdInputRef}
+                type="file"
+                accept=".md,.markdown,.txt,text/markdown,text/plain"
+                onChange={handleLoadMdIntoSelected}
+                className="hidden"
+              />
+            </div>
             <textarea
-              rows={3}
+              id="agent-instruction-input"
+              rows={7}
+              maxLength={MAX_AGENT_INSTRUCTION_CHARS}
               value={selected.systemPrompt}
               onChange={(e) =>
-                onUpdateAgent(selected.id, { systemPrompt: e.target.value })
+                onUpdateAgent(selected.id, {
+                  systemPrompt: e.target.value.slice(0, MAX_AGENT_INSTRUCTION_CHARS),
+                })
               }
-              className="ah-input text-xs"
+              placeholder="Cole aqui instruções detalhadas, regras de negócio, exemplos ou um perfil Markdown completo..."
+              className="ah-input font-mono text-xs leading-relaxed resize-y min-h-[140px]"
             />
+            <div
+              className="flex items-center justify-between text-[11px] font-mono mt-1"
+              style={{ color: "var(--muted)" }}
+            >
+              <span>Aceita contexto completo em texto ou Markdown</span>
+              <span className="tabular-nums">
+                {selected.systemPrompt.length.toLocaleString("pt-BR")} /{" "}
+                {MAX_AGENT_INSTRUCTION_CHARS.toLocaleString("pt-BR")}
+              </span>
+            </div>
           </div>
 
           <div>
-            <span className="block text-xs font-semibold mb-1.5">Personagem ilustrado</span>
+            <span className="block text-xs font-semibold mb-1.5">Agente</span>
             <div className="grid grid-cols-8 gap-1">
               {ANIMAL_CHARACTERS.map((animal) => {
                 const active = selected.animalId === animal.id;
@@ -282,6 +374,15 @@ export function AgentsManagerPanel({
             </div>
           </div>
         </div>
+      )}
+
+      {importModal !== "closed" && (
+        <AgencyImportModal
+          initialTab={importModal}
+          canAddMore={agents.length < 8}
+          onImportAgent={handleImportParsedAgent}
+          onClose={() => setImportModal("closed")}
+        />
       )}
     </div>
   );

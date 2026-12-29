@@ -1,9 +1,9 @@
 {
   "name": "agents-house",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Agents House — Ambiente visual interativo para criar, gerenciar e delegar funções a agentes de IA com Drive local (Armário/Guarda-Roupa), Governança Ética e integração MCP/OpenCode/Codex/Antigravity.",
+  "description": "Agents House — Ambiente visual interativo em vermelho e branco para criar, visualizar e delegar tarefas para agentes de IA dentro de uma casa, com Armário Drive local, Guarda-Roupa e integração de APIs e MCP.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -19,7 +19,7 @@
     "@ai-sdk/openai-compatible": "^3.0.112",
     "@vercel/functions": "^4.0.8",
     "ai": "^7.1.21",
-    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
     "next": "^16.5.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",

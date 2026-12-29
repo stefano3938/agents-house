@@ -23,10 +23,11 @@ interface HouseCanvasProps {
   selectedAgentId: string | null;
   cabinetCount: number;
   wardrobeCount: number;
+  compact?: boolean;
   onSelectAgent: (agentId: string) => void;
   onOpenCabinet: () => void;
   onOpenWardrobe: () => void;
-  onToggleMotion: () => void;
+  onToggleMotion?: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -38,6 +39,7 @@ export function HouseCanvas({
   selectedAgentId,
   cabinetCount,
   wardrobeCount,
+  compact = false,
   onSelectAgent,
   onOpenCabinet,
   onOpenWardrobe,
@@ -51,10 +53,9 @@ export function HouseCanvas({
   const hoverItemRef = useRef<{ type: "agent" | "furniture"; id: string } | null>(null);
 
   const [hint, setHint] = useState(
-    "Clique em um agente ilustrado, no Armário (Drive), no Guarda-Roupa, na mesa de café ou no gato Pipoca."
+    "Clique em um agente, no Armário, no Guarda-Roupa, na mesa de café ou no gato Pipoca."
   );
 
-  // Preload all illustrated animal SVG portraits for crisp canvas drawing
   useEffect(() => {
     for (const animal of ANIMAL_CHARACTERS) {
       if (!imageCacheRef.current.has(animal.id)) {
@@ -122,11 +123,12 @@ export function HouseCanvas({
 
       ctx.save();
       ctx.scale(dpr, dpr);
-      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingEnabled = false;
 
       drawHouseBackdrop(ctx, houseName, tick, motionPaused);
 
-      furniture.forEach((item) =>
+      for (let i = 0; i < furniture.length; i++) {
+        const item = furniture[i];
         drawStudioFurniture(ctx, item, {
           motionPaused,
           tick,
@@ -137,8 +139,8 @@ export function HouseCanvas({
           isHovered:
             hoverItemRef.current?.type === "furniture" &&
             hoverItemRef.current.id === item.id,
-        })
-      );
+        });
+      }
 
       const sortedAgents = [...agents].sort((a, b) => {
         const pa = posMapRef.current.get(a.id)?.y ?? 0;
@@ -146,7 +148,8 @@ export function HouseCanvas({
         return pa - pb;
       });
 
-      for (const agent of sortedAgents) {
+      for (let i = 0; i < sortedAgents.length; i++) {
+        const agent = sortedAgents[i];
         const pos = posMapRef.current.get(agent.id);
         if (!pos) continue;
         drawIllustratedAgentOnFloor(ctx, agent, pos, imageCacheRef.current, {
@@ -159,9 +162,9 @@ export function HouseCanvas({
         });
       }
 
-      // Clean geometric pixel sparks (zero emojis)
       const alive: PixelSpark[] = [];
-      for (const p of sparksRef.current) {
+      for (let i = 0; i < sparksRef.current.length; i++) {
+        const p = sparksRef.current[i];
         p.life += 1;
         if (p.life < p.maxLife) {
           p.x += p.vx;
@@ -222,7 +225,7 @@ export function HouseCanvas({
     setHint(
       hit
         ? hit.label
-        : "Clique em um agente ilustrado, no Armário (Drive), no Guarda-Roupa, na mesa de café ou no gato Pipoca."
+        : "Clique em um agente, no Armário, no Guarda-Roupa, na mesa de café ou no gato Pipoca."
     );
   }
 
@@ -259,13 +262,28 @@ export function HouseCanvas({
         onNotify("Pipoca ronrona na almofada.");
         break;
       default:
-        onNotify(`${furn.label} inspecionado.`);
+        onNotify(`${furn.label} selecionado.`);
     }
+  }
+
+  if (compact) {
+    return (
+      <div className="border-[1.5px] bg-[#1f1b1b] overflow-hidden" style={{ borderColor: "var(--charcoal)" }}>
+        <canvas
+          ref={canvasRef}
+          onMouseMove={handleMouseMove}
+          onClick={handleClick}
+          role="img"
+          aria-label={`Exemplo interativo da casa ${houseName} com ${agents.length} agentes trabalhando.`}
+          className="w-full h-auto block cursor-pointer select-none"
+          style={{ aspectRatio: `${LOGICAL_W} / ${LOGICAL_H}` }}
+        />
+      </div>
+    );
   }
 
   return (
     <div className="ah-card-roof overflow-hidden flex flex-col">
-      {/* Clean functional bar — zero environment customization toggles */}
       <div
         className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2"
         style={{ borderColor: "var(--line)", background: "var(--white)" }}
@@ -295,32 +313,32 @@ export function HouseCanvas({
             <IconWardrobe size={15} />
             Guarda-Roupa ({wardrobeCount})
           </button>
-          <button
-            type="button"
-            onClick={onToggleMotion}
-            aria-pressed={pauseMotion}
-            className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
-          >
-            <IconPause paused={pauseMotion} size={14} />
-            {pauseMotion ? "Retomar movimento" : "Pausar movimento"}
-          </button>
+          {onToggleMotion && (
+            <button
+              type="button"
+              onClick={onToggleMotion}
+              aria-pressed={pauseMotion}
+              className="ah-btn-secondary !min-h-[34px] !px-3 text-xs"
+            >
+              <IconPause paused={pauseMotion} size={14} />
+              {pauseMotion ? "Retomar" : "Pausar"}
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Signature Pixel-Art Studio House Canvas */}
       <div className="relative w-full bg-[#1f1b1b]">
         <canvas
           ref={canvasRef}
           onMouseMove={handleMouseMove}
           onClick={handleClick}
           role="img"
-          aria-label={`Planta ilustrada da casa ${houseName} com ${agents.length} agentes, mesas de trabalho, camas de descanso, sala de estar, guarda-roupa e armário Drive.`}
+          aria-label={`Planta da casa ${houseName} com ${agents.length} agentes, mesas, camas, sala de estar, guarda-roupa e armário Drive.`}
           className="w-full h-auto block cursor-pointer select-none"
           style={{ aspectRatio: `${LOGICAL_W} / ${LOGICAL_H}` }}
         />
       </div>
 
-      {/* Accessible status bar */}
       <div
         className="px-4 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
         style={{ borderColor: "var(--line)", background: "var(--white)", color: "var(--muted)" }}

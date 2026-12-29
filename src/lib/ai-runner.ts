@@ -197,7 +197,7 @@ async function runViaOpenCodeLocal(
       `- **Servidor:** \`${baseUrl}\``,
       `- **Sessão pareada:** \`${sessionId}\``,
       `- **Agente:** ${input.agentName} (${input.agentRoleLabel})`,
-      `- **Status:** Prompt entregue via \`POST /session/${sessionId}/prompt_async\`. Acompanhe a execução e eventuais confirmações diretamente no terminal/TUI do OpenCode (supervisão humana preservada).`,
+      `- **Status:** Prompt entregue via \`POST /session/${sessionId}/prompt_async\`. Acompanhe a execução e eventuais confirmações diretamente no terminal/TUI do OpenCode (acompanhamento local ativo).`,
     ].join("\n"),
     mode: "opencode-local",
     provider: "opencode-local",
@@ -231,7 +231,7 @@ function runSimulation(
     ? `\n### Continuidade da Cadeia Multi-Agente\nRecebi a entrega do agente anterior e incorporei os pontos principais ao plano abaixo.\n`
     : "";
 
-  const output = `> **Modo Demonstração (Simulação Local)** — Nenhuma chave de API externa foi consumida. Conecte OpenAI, Anthropic, Google Gemini, OpenRouter ou OpenCode Local na aba **Integrações** para respostas generativas em tempo real.
+  const output = `> **Modo Demonstração (Simulação Local)** — Nenhuma chave de API externa foi consumida. Conecte OpenAI, Anthropic, Google Gemini, OpenRouter ou OpenCode Local na aba **Conexões** para respostas generativas em tempo real.
 
 ## Entrega de ${input.agentName} — ${input.agentRoleLabel}
 
@@ -245,12 +245,9 @@ ${docsList}
 ### 3. Proposta Estruturada de Ação
 1. **Diagnóstico imediato:** Estruturar a demanda em etapas verificáveis, eliminando retrabalho manual e centralizando o histórico no Armário da Agents House.
 2. **Execução assistida por IA:** Padronizar o template de entrada no Guarda-Roupa e reutilizar este agente para gerar rascunhos consistentes com os documentos internos.
-3. **Validação Humana (Human-in-the-Loop):** Revisar números, prazos e impactos antes de aprovar a publicação ou envio externo.
+3. **Revisão Final:** Conferir números, prazos e prioridades antes do envio.
 
-### 4. Checklist de Governança, Ética e Qualidade
-- [x] Transparência: resposta claramente marcada como assistida por IA (Modo Simulação).
-- [x] Privacidade (LGPD): verificação automática de PII executada antes do processamento.
-- [x] Próximo passo sugerido: clique em **"Salvar no Armário"** para arquivar esta entrega no Drive da Casa.`;
+### 4. Próximo passo\n- Clique em **"Salvar no Armário"** para arquivar esta entrega no Drive da Casa.`;
 
   return {
     output,
@@ -280,10 +277,7 @@ export async function runHouseAgent(input: RunAgentInput): Promise<RunAgentOutpu
     `Você é ${input.agentName}, atuando como ${input.agentRoleLabel} dentro da plataforma Agents House.`,
     input.systemPrompt,
     input.skills.length > 0 ? `Suas especialidades: ${input.skills.join(", ")}.` : "",
-    "Regras obrigatórias de ética e qualidade:",
-    "- Seja honesto sobre incertezas e nunca invente dados ou métricas ausentes.",
-    "- Estruture a resposta em Markdown limpo em português brasileiro.",
-    "- Respeite a privacidade (LGPD) e indique pontos que exigem revisão humana.",
+    "Responda de forma clara, objetiva e estruturada em Markdown em português brasileiro.",
   ]
     .filter(Boolean)
     .join("\n");

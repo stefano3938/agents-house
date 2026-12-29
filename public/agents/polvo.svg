@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#FFFFFF"/>
+  <!-- Sculptural geometric Octopus (multi-tasking agent emblem) -->
+  <path d="M32 54 C32 30 46 20 60 20 C74 20 88 30 88 54 C88 68 78 76 60 76 C42 76 32 68 32 54 Z" fill="#151313"/>
+  <!-- Sweeping arms -->
+  <path d="M38 72 C24 78 18 88 22 98 C28 98 36 88 44 78" fill="none" stroke="#151313" stroke-width="8" stroke-linecap="square"/>
+  <path d="M52 75 C46 86 44 96 48 102" fill="none" stroke="#151313" stroke-width="8" stroke-linecap="square"/>
+  <path d="M68 75 C74 86 76 96 72 102" fill="none" stroke="#151313" stroke-width="8" stroke-linecap="square"/>
+  <path d="M82 72 C96 78 102 88 98 98 C92 98 84 88 76 78" fill="none" stroke="#151313" stroke-width="8" stroke-linecap="square"/>
+  <!-- Crisp negative-space eyes & crimson core mark -->
+  <circle cx="49" cy="52" r="6" fill="#FFFFFF"/>
+  <circle cx="71" cy="52" r="6" fill="#FFFFFF"/>
+  <circle cx="49" cy="52" r="2.5" fill="#151313"/>
+  <circle cx="71" cy="52" r="2.5" fill="#151313"/>
+  <polygon points="60,29 66,38 60,44 54,38" fill="#C4252D"/>
+</svg>

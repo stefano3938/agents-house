@@ -1,23 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
-  <rect width="160" height="160" fill="#FFFFFF"/>
-  <rect x="6" y="6" width="148" height="148" fill="#FAF6F5" stroke="#E5DDDC" stroke-width="2"/>
-  <path d="M26 154 C28 122 50 112 80 112 C110 112 132 122 134 154 Z" fill="#1A1616" stroke="#1A1616" stroke-width="3"/>
-  <polygon points="62,113 80,144 98,113" fill="#FFFFFF"/>
-  <polygon points="75,118 85,118 80,140" fill="#C4252D"/>
-  <!-- Sharp Wolf Ears -->
-  <polygon points="38,68 42,22 68,46" fill="#5E666E" stroke="#1A1616" stroke-width="3"/>
-  <polygon points="45,60 47,33 62,48" fill="#DCE0E4"/>
-  <polygon points="122,68 118,22 92,46" fill="#5E666E" stroke="#1A1616" stroke-width="3"/>
-  <polygon points="115,60 113,33 98,48" fill="#DCE0E4"/>
-  <!-- Wolf Head -->
-  <path d="M36 74 C36 46 58 40 80 40 C102 40 124 46 124 74 C124 98 104 114 80 117 C56 114 36 98 36 74 Z" fill="#6F7780" stroke="#1A1616" stroke-width="3"/>
-  <path d="M40 80 C56 72 68 82 80 82 C92 82 104 72 120 80 C118 100 100 114 80 116 C60 114 42 100 40 80 Z" fill="#F2F4F5"/>
-  <!-- Eyes -->
-  <polygon points="50,68 68,71 66,77 52,75" fill="#FFFFFF" stroke="#1A1616" stroke-width="2"/>
-  <circle cx="60" cy="73" r="3" fill="#C4252D"/>
-  <polygon points="110,68 92,71 94,77 108,75" fill="#FFFFFF" stroke="#1A1616" stroke-width="2"/>
-  <circle cx="100" cy="73" r="3" fill="#C4252D"/>
-  <!-- Nose -->
-  <polygon points="73,93 87,93 80,101" fill="#1A1616"/>
-  <line x1="73" y1="106" x2="87" y2="106" stroke="#1A1616" stroke-width="2.4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#FFFFFF"/>
+  <!-- Sculptural faceted Wolf head -->
+  <polygon points="30,18 50,40 30,58" fill="#151313"/>
+  <polygon points="90,18 70,40 90,58" fill="#151313"/>
+  <polygon points="24,54 60,34 96,54 88,88 60,104 32,88" fill="#151313"/>
+  <!-- Angular muzzle & brow cuts -->
+  <polygon points="44,68 60,56 76,68 70,94 60,100 50,94" fill="#FFFFFF"/>
+  <polygon points="38,54 53,58 50,63 39,60" fill="#C4252D"/>
+  <polygon points="82,54 67,58 70,63 81,60" fill="#C4252D"/>
+  <polygon points="53,78 67,78 60,87" fill="#151313"/>
+  <line x1="60" y1="36" x2="60" y2="54" stroke="#FFFFFF" stroke-width="3"/>
 </svg>

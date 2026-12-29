@@ -2,12 +2,11 @@ import { NextResponse } from "next/server";
 import { metric } from "@vercel/functions";
 import { z } from "zod";
 import { runHouseAgent } from "@/lib/ai-runner";
-import { inspectPromptGovernance } from "@/lib/governance";
 
 const RunRequestSchema = z.object({
   agentName: z.string().min(1).max(80),
   agentRoleLabel: z.string().min(1).max(80),
-  systemPrompt: z.string().max(4000).default(""),
+  systemPrompt: z.string().max(48000).default(""),
   skills: z.array(z.string().max(60)).max(12).default([]),
   prompt: z.string().min(1, "Descreva a tarefa a ser delegada.").max(12000),
   provider: z.enum([
@@ -36,13 +35,6 @@ const RunRequestSchema = z.object({
     .max(8)
     .default([]),
   previousAgentOutput: z.string().max(6000).optional(),
-  governance: z
-    .object({
-      piiGuardEnabled: z.boolean().default(true),
-      redactPiiAutomatically: z.boolean().default(true),
-      maxPromptChars: z.number().int().min(200).max(12000).default(8192),
-    })
-    .optional(),
 });
 
 export async function POST(request: Request) {
@@ -68,18 +60,12 @@ export async function POST(request: Request) {
     const data = parsed.data;
     providerTag = data.provider;
 
-    const { sanitizedPrompt, report } = inspectPromptGovernance(data.prompt, {
-      piiGuardEnabled: data.governance?.piiGuardEnabled ?? true,
-      redactPiiAutomatically: data.governance?.redactPiiAutomatically ?? true,
-      maxPromptChars: data.governance?.maxPromptChars ?? 8192,
-    });
-
     const result = await runHouseAgent({
       agentName: data.agentName,
       agentRoleLabel: data.agentRoleLabel,
       systemPrompt: data.systemPrompt,
       skills: data.skills,
-      prompt: sanitizedPrompt,
+      prompt: data.prompt,
       provider: data.provider,
       model: data.model,
       apiKey: data.apiKey,
@@ -99,11 +85,7 @@ export async function POST(request: Request) {
       provider: providerTag,
     });
 
-    return NextResponse.json({
-      ok: true,
-      ...result,
-      governance: report,
-    });
+    return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     metric("agents_house.task.executed", 1, {
       outcome: "error",
@@ -112,15 +94,8 @@ export async function POST(request: Request) {
     metric("agents_house.task.duration_ms", performance.now() - startedAt, {
       provider: providerTag,
     });
-
     const message =
-      error instanceof Error
-        ? error.message
-        : "Erro inesperado ao executar o agente.";
-
-    return NextResponse.json(
-      { ok: false, error: message },
-      { status: 500 }
-    );
+      error instanceof Error ? error.message : "Erro inesperado ao executar o agente.";
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }

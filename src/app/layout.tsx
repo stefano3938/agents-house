@@ -23,7 +23,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Agents House — Casa Interativa de Agentes de IA",
   description:
-    "Ambiente visual interativo para criar, visualizar e delegar funções para agentes de IA dentro de uma casa com Armário (Drive local), Guarda-Roupa, governança ética e servidor MCP.",
+    "Ambiente visual interativo para criar, visualizar e delegar funções para agentes de IA dentro de uma casa com Armário Drive local e Guarda-Roupa.",
 };
 
 export default function RootLayout({
