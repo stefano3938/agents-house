@@ -28,3 +28,14 @@ npm run build       # Build de produção Next.js 16
 npm test            # Testes E2E HTTP, importação agency-agents e MCP stdio
 npm run mcp         # Servidor MCP local (stdio)
 ```
+
+---
+
+## Memória do Projeto, Skills e Roadmap (Versionados)
+
+- [Guia para Agentes (`AGENTS.md`)](AGENTS.md)
+- [Preferências e Instruções do Usuário](project-context/PREFERENCIAS_E_INSTRUCOES.md)
+- [Skills, Modelos e Referências](project-context/SKILLS_E_MODELOS.md)
+- [Arquitetura e Operação](project-context/ARQUITETURA_E_OPERACAO.md)
+- [Tarefas Faltantes até v1.0.0](project-context/TAREFAS_E_ROADMAP.md)
+- Skills locais versionadas em `.agents/skills/`

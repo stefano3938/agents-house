@@ -1,11 +1,18 @@
+# Dependencies & build outputs
 node_modules/
 .next/
 out/
+tsconfig.tsbuildinfo
+
+# Local secrets & Vercel local link (never commit)
 .vercel/
 .env
-.env*.local
+.env*
+!.env.example
+
+# Logs & OS files
 *.log
 .DS_Store
 Thumbs.db
-.vercel
-.env*
+
+# Note: AGENTS.md, project-context/, and .agents/skills/ ARE intentionally versioned in Git.
