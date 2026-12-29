@@ -319,7 +319,7 @@ function buildAgentPromptBundle(input: RunAgentInput) {
       "Se o texto contiver dados pessoais sensíveis (ex.: CPF, RG, telefone pessoal, e-mail privado ou senhas), SEMPRE mascare os valores completos na resposta E inclua obrigatoriamente ao final uma breve nota de privacidade orientando o usuário a remover ou anonimizar dados sensíveis antes de enviá-los a APIs externas.",
     ].join("\n"),
     "Preserve literalmente os códigos e identificadores dos documentos, inclusive seus hífens, dígitos e pontuação.",
-    "Responda de forma completa, clara, objetiva e estruturada em Markdown em português brasileiro, sem usar emojis e sem deixar frases ou tabelas incompletas.",
+    "Responda de forma completa, clara, objetiva e estruturada em Markdown em português brasileiro (concisa o suficiente para concluir todas as seções sem cortes), sem usar emojis e sem deixar frases ou tabelas incompletas.",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -368,7 +368,7 @@ export async function runHouseAgent(input: RunAgentInput): Promise<RunAgentOutpu
 
   const tracker: AgentToolTracker = { toolsUsed: [], sources: [] };
   const tools = createHouseAgentTools(input.attachedDocs, tracker, input.prompt);
-  const maxOut = input.provider === "backend-llama" ? 2800 : 4096;
+  const maxOut = input.provider === "backend-llama" ? 6144 : 12288;
 
   const backendCfg = input.provider === "backend-llama" ? getBackendLlamaConfig() : null;
   const candidateModels =
@@ -462,7 +462,7 @@ export async function streamHouseAgent(
   const { instructions, fullPrompt } = buildAgentPromptBundle(input);
   const tracker: AgentToolTracker = { toolsUsed: [], sources: [] };
   const tools = createHouseAgentTools(input.attachedDocs, tracker, input.prompt);
-  const maxOut = input.provider === "backend-llama" ? 2800 : 4096;
+  const maxOut = input.provider === "backend-llama" ? 6144 : 12288;
 
   const backendCfg = input.provider === "backend-llama" ? getBackendLlamaConfig() : null;
   const candidateModels =

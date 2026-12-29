@@ -1,4 +1,4 @@
-# Planejamento da Solução — Agents House (v0.4.0)
+# Planejamento da Solução — Agents House (v0.5.0)
 
 ## 1. Cenário Organizacional e Problema de Negócio
 
@@ -19,13 +19,13 @@ Equipes que utilizam chats de IA isolados enfrentam retrabalho na preparação d
 
 ## 2. Proposta da Solução
 
-O **Agents House (v0.4.0)** é uma aplicação 100% web que organiza agentes especialistas de IA em uma **casa interativa em pixel art 2D** (inspirada em `NosytLabs/agent-office` e `Overworld`), conectada a banco relacional (**Neon Postgres + Drizzle ORM**), autenticação real (**Better Auth** com e-mail/senha e Google OAuth), **cofre criptografado AES-256-GCM**, **motor gratuito no backend via Groq** (`openai/gpt-oss-120b` com failover automático), **AI SDK 7 `ToolLoopAgent.stream()`** com **streaming SSE em tempo real** e ferramentas de pesquisa ao vivo, **extração real de PDF e DOCX** com **indexação inteligente por trechos relevantes (até 120.000 chars)**, **exportação/importação `.md`** e **servidor MCP Streamable HTTP**.
+O **Agents House (v0.5.0)** é uma aplicação 100% web que organiza agentes especialistas de IA em uma **casa interativa em pixel art 2D** (inspirada em `NosytLabs/agent-office` e `Overworld`), conectada a banco relacional (**Neon Postgres + Drizzle ORM**), autenticação real (**Better Auth** com e-mail/senha e Google OAuth), **cofre criptografado AES-256-GCM**, **motor gratuito no backend via Groq** (`openai/gpt-oss-120b` com failover automático), **AI SDK 7 `ToolLoopAgent.stream()`** com **streaming SSE em tempo real** e ferramentas de pesquisa ao vivo, **extração real de PDF e DOCX** com **indexação inteligente por trechos relevantes (até 120.000 chars)**, **exportação/importação `.md`** e **servidor MCP Streamable HTTP**.
 
 ---
 
-## 3. Requisitos Funcionais (Atualizados — v0.4.0)
+## 3. Requisitos Funcionais (Atualizados — v0.5.0)
 
-| ID | Requisito Funcional | Estado Atual (v0.4.0) |
+| ID | Requisito Funcional | Estado Atual (v0.5.0) |
 | --- | --- | --- |
 | **RF01** | Página inicial interativa sem scroll vertical com demonstração viva da casa e navegação para login. | Implementado (`LandingScreen.tsx`) |
 | **RF02** | Autenticação real (e-mail/senha e Google OAuth via Better Auth) persistida no Neon Postgres, mais modo visitante para avaliação rápida. | Implementado (`LoginScreen.tsx`, `src/lib/auth.ts`) |
@@ -61,8 +61,9 @@ O **Agents House (v0.4.0)** é uma aplicação 100% web que organiza agentes esp
 | **Etapa 2** | Protótipo interativo 2D e importação de agentes (`v0.2.0`) | Casa Overworld, 8 animais pixel art, Home sem scroll, Login split, importador `agency-agents` / `.md` | Etapa 1 | `next build` aprovado e inspeção visual sem erros |
 | **Etapa 3** | Banco Neon Postgres, Auth, Cofre AES-256 e MCP Web (`v0.3.0`) | Schema Drizzle (10 tabelas), Better Auth + Google OAuth, `/api/keys`, `/api/mcp`, motor Groq, `/api/models` | Etapa 2 | `drizzle-kit push` aplicado e `api-e2e.test.mjs` 100% aprovado |
 | **Etapa 4** | Pesquisa ao vivo (`ToolLoopAgent`), correções de QA e acessibilidade (`v0.3.1`) | `agent-tools.ts`, limites 24k harmonizados, focus-trap/Escape, correções de delegação, `agent-quality.test.mjs` (8/8) | Etapa 3 | 8/8 casos de qualidade aprovados + auditoria Chrome CDP limpa |
-| **Etapa 5** | Streaming SSE, extração PDF/DOCX, indexação inteligente, exportação `.md` e 24 skills versionadas (`v0.4.0`) | `streamHouseAgent`, `/api/cabinet/extract`, `cabinet-context.ts`, `serializeAgentToMarkdown`, `.agents/skills/` (24 skills) | Etapa 4 | `typecheck`, `build` e 3 suítes de testes (`api-e2e`, `v040-features`, `agent-quality`) 100% verdes |
-| **Etapa 6** | Deploy em produção, documentação PDF atualizada e roteiro final | `https://agents-house.vercel.app`, `docs/stefano_morosini_desafiosprint08.pdf`, `APRESENTACAO_ROTEIRO.md` | Etapa 5 | Produção respondendo HTTP 200 sem erros nos logs e PDF validado |
+| **Etapa 5** | Streaming SSE, extração PDF/DOCX, indexação inteligente, exportação `.md` e 24 skills versionadas (`v0.5.0`) | `streamHouseAgent`, `/api/cabinet/extract`, `cabinet-context.ts`, `serializeAgentToMarkdown`, `.agents/skills/` (24 skills) | Etapa 4 | `typecheck`, `build` e 3 suítes de testes (`api-e2e`, `v040-features`, `agent-quality`) 100% verdes |
+| **Etapa 6** | Casa cheia (8 agentes), clique-para-mover, revisão de repasse/custos e blindagem de segurança (0.5.0) | house-layout.ts, chain-review.ts, ExecutionSummary.tsx, un-safety.ts, public-fetch.ts, migração upgrade-v050.sql, 13 testes | Etapa 5 | 13/13 testes aprovados + 8 agentes sem sobreposição + migração aplicada no Neon |
+| **Etapa 7** | Deploy em produção, documentação PDF final e roteiro de apresentação | `https://agents-house.vercel.app`, `docs/stefano_morosini_desafiosprint08.pdf`, `APRESENTACAO_ROTEIRO.md` | Etapa 5 | Produção respondendo HTTP 200 sem erros nos logs e PDF validado |
 
 ### Riscos Identificados e Mitigações
 - **Alucinação ou desatualização de modelos de IA:** mitigado com `ToolLoopAgent` + ferramentas ao vivo (`search_live_ai_models`, `search_live_web`), injeção da data atual e regras anti-alucinação validadas em `CT-03`, `CT-04` e `CT-08`.

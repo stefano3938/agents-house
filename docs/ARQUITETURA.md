@@ -1,6 +1,6 @@
 # Arquitetura Técnica e Tecnologias Utilizadas
 
-## 1. Diagrama Arquitetural (v0.4.0 · 100% Web)
+## 1. Diagrama Arquitetural (v0.5.0 · 100% Web)
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ flowchart LR
   RunAPI --> LiveWeb
 ```
 
-## 2. Stack Tecnológica (v0.4.0)
+## 2. Stack Tecnológica (v0.5.0)
 
 - **Next.js 16 + React 19 + TypeScript 5:** App Router e rotas API serverless tipadas (Node.js 22+).
 - **Neon Postgres + Drizzle ORM + Better Auth:** banco relacional serverless, autenticação e-mail/senha + Google OAuth e persistência de casas, agentes, Armário Drive, Guarda-Roupa e histórico (`task_runs`).
@@ -56,3 +56,5 @@ flowchart LR
 - **HTML5 Canvas 2D (`src/lib/house-renderer.ts` + `src/lib/pixel-animals.ts`):** casa 16-bit estilo Overworld com 8 animais em pixel art animado reagindo em tempo real às ferramentas.
 - **`@vercel/functions` (`metric()`):** observabilidade de execuções, streaming, extração de arquivos, banco, chaves e MCP.
 - **24 Skills Versionadas (`.agents/skills/`):** governança técnica de Design, Motion AI, AI SDK, Storage, Auth, Métricas, Deploy e Verificação salvas no repositório.
+- **Blindagem de Execução & Rede (src/lib/run-safety.ts + src/lib/public-fetch.ts):** triagem heurística de instruções suspeitas (gents_house.task.blocked), limites de capacidade, rejeição de respostas vazias/truncadas e proteção SSRF em nível de socket com ipaddr.js + undici.
+- **Casa Cheia & Revisão de Cadeias (src/lib/house-layout.ts + src/lib/chain-review.ts):** layout para 1–8 agentes com pathfinding no piso, verificação textual de repasses (minChars + equiredTerms) e estimativa de custo/tokens persistida em 	ask_runs.execution_details.

@@ -31,7 +31,7 @@ export function safeFailure(error: unknown): RunFailure {
   if (error instanceof RunFailure) return error;
   const status = typeof error === "object" && error && "statusCode" in error ? error.statusCode : "";
   const reason = String(status) + " " + (error instanceof Error ? error.name + " " + error.message : "");
-  if (/429|rate.?limit|otpm|\btpm\b/i.test(reason)) return new RunFailure("limit");
+  if (/429|rate.?limit|otpm|\btpm\b|quota|resource_exhausted/i.test(reason)) return new RunFailure("limit");
   if (/413|too large|context.length|context.window/i.test(reason)) return new RunFailure("size");
   if (/401|403|api.?key|chave|unauthorized|autentica/i.test(reason)) return new RunFailure("credentials");
   if (/timeout|timed out|abort|504/i.test(reason)) return new RunFailure("timeout");
